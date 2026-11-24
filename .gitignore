@@ -1,0 +1,33 @@
+# Python generated files and local environments
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Local credentials and databases
+.env
+.env.*
+*.dpapi
+*.pem
+*.key
+*.pfx
+*.sqlite
+*.sqlite3
+*.db
+credentials.json
+secrets.json
+
+# Private/generated problems; keep only the shipped examples
+*.json
+!/example.json
+!/examples/*.json
+De-thi-5-bai-scored/
+drafts/
+counterexample-*/
+
+# Build outputs, logs and archives
+*.zip
+*.log
+dist/
+build/

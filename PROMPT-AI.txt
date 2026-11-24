@@ -1,0 +1,26 @@
+Hãy tạo [số bài, chủ đề, độ khó, kiến thức học sinh] theo định dạng file JSON để upload bằng Polygon Tutor v3. Mỗi bài một file UTF-8, slug lowercase có dấu gạch ngang, không trùng với bài cũ. Gửi file tải xuống, không chỉ dán code vào chat.
+
+Schema tối thiểu (ví dụ một bài):
+{
+  "name": "tutor-cong-hai-so",
+  "total_points": 100,
+  "time_limit_ms": 1000,
+  "memory_limit_mb": 256,
+  "statement": {
+    "language": "english",
+    "title": "Cộng hai số",
+    "legend": "Cho hai số nguyên $a$ và $b$. Tính tổng.",
+    "input": "Một dòng chứa hai số nguyên $a,b$ ($-10^9 \\le a,b \\le 10^9$).",
+    "output": "In tổng $a+b$."
+  },
+  "tags": ["implementation"],
+  "solution": {"name": "main.cpp", "code": "#include <iostream>\nint main(){long long a,b;std::cin>>a>>b;std::cout<<a+b<<'\\n';}\n"},
+  "tests": [
+    {"input": "2 3\n", "sample": true, "output": "5\n"},
+    {"input": "-10 10\n"}
+  ]
+}
+
+Quy tắc điểm: Nếu đề gốc ghi điểm, dùng đúng tổng điểm đó trong total_points (ví dụ 4, 6). Nếu không ghi, dùng 100. Nếu đề có subtask, thêm subtasks dạng [{"points": 60, "tests": [2,3,4]}, {"points": 40, "tests": [5,6]}], điều chỉnh điểm và chỉ số test theo đề thực tế. Sample không tính điểm. Mỗi test chấm điểm phải thuộc đúng một subtask; tổng điểm các subtask phải bằng total_points. Tool tự chia điểm và xử lý làm tròn. Với test_script, dùng một dòng gen ... > N cho mỗi test, đánh số liên tiếp sau manual tests.
+Mặc định checker so sánh các token chính xác, bỏ qua khác biệt khoảng trắng. Với bài có số thực hoặc nhiều lời giải hợp lệ phải cung cấp checker riêng dạng {"name":"checker.cpp","code":"..."} dùng testlib. Khuyến nghị validator cùng schema source dạng {"name":"validator.cpp","code":"..."}. Đảm bảo solution đúng; samples có đáp án kiểm tra trước; các test input hợp lệ, không lặp, có các trường hợp biên và đủ mạnh để kiểm tra thuật toán. Tool sẽ chạy main solution trên Polygon khi build. Ưu tiên manual tests cho bài đơn giản. Nếu cần nhiều test lớn, có thể dùng generators (mảng source với name/code/source_type tùy chọn) và test_script (script Polygon, các chỉ số test sinh không đè test thủ công), tất cả inline trong JSON. Không cần gọi API hoặc hỏi API key.
+

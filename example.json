@@ -1,0 +1,36 @@
+{
+  "name": "tutor-sum-two-integers",
+  "total_points": 100,
+  "time_limit_ms": 1000,
+  "memory_limit_mb": 256,
+  "tags": ["math", "implementation"],
+  "statement": {
+    "language": "english",
+    "title": "Tổng hai số nguyên",
+    "legend": "Cho hai số nguyên $a$ và $b$. Hãy tính tổng của chúng.",
+    "input": "Một dòng chứa hai số nguyên $a$ và $b$ ($-10^9 \\le a,b \\le 10^9$).",
+    "output": "In ra một số nguyên duy nhất là tổng $a+b$.",
+    "tutorial": "Đọc hai số nguyên rồi in ra tổng của chúng. Có thể sử dụng kiểu long long trong C++."
+  },
+  "solution": {
+    "name": "main.cpp",
+    "code": "#include <iostream>\nusing namespace std;\nint main() { long long a, b; cin >> a >> b; cout << a + b << '\\n'; }\n"
+  },
+  "checker": {
+    "name": "checker.cpp",
+    "code": "#include \"testlib.h\"\nint main(int argc, char* argv[]) { registerTestlibCmd(argc, argv); long long expected = ans.readLong(); long long actual = ouf.readLong(); if (expected != actual) quitf(_wa, \"expected %lld, found %lld\", expected, actual); if (!ouf.seekEof()) quitf(_wa, \"extra output\"); quitf(_ok, \"correct\"); }\n"
+  },
+  "validator": {
+    "name": "validator.cpp",
+    "code": "#include \"testlib.h\"\nint main(int argc, char* argv[]) { registerValidation(argc, argv); inf.readLong(-1000000000LL, 1000000000LL, \"a\"); inf.readSpace(); inf.readLong(-1000000000LL, 1000000000LL, \"b\"); inf.readEoln(); inf.readEof(); }\n"
+  },
+  "tests": [
+    {"input": "2 3\n", "sample": true, "output": "5\n"},
+    {"input": "-5 2\n", "sample": true, "output": "-3\n"},
+    {"input": "0 0\n"},
+    {"input": "1000000000 1000000000\n"},
+    {"input": "-1000000000 -1000000000\n"},
+    {"input": "-1000000000 1000000000\n"},
+    {"input": "-8 -19\n"}
+  ]
+}
