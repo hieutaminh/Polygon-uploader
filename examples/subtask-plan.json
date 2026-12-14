@@ -1,0 +1,79 @@
+{
+  "name": "tutor-tong-doan-con",
+  "total_points": 100,
+  "time_limit_ms": 1000,
+  "memory_limit_mb": 256,
+  "tags": [
+    "prefix sums",
+    "implementation"
+  ],
+  "statement": {
+    "language": "english",
+    "title": "Tổng đoạn con",
+    "legend": "Cho dãy $a_1, a_2, \\ldots, a_n$ và $q$ truy vấn. Mỗi truy vấn gồm hai số $l, r$, hãy tính $a_l + a_{l+1} + \\ldots + a_r$.",
+    "input": "Dòng đầu chứa $n, q$ ($1 \\le n, q \\le 2 \\cdot 10^5$). Dòng thứ hai chứa $n$ số nguyên $a_i$ ($|a_i| \\le 10^9$). Mỗi dòng trong $q$ dòng tiếp theo chứa $l, r$ ($1 \\le l \\le r \\le n$).\n\nSubtask 1 (40 điểm): $n, q \\le 1000$.\n\nSubtask 2 (60 điểm): không có ràng buộc gì thêm.",
+    "output": "Với mỗi truy vấn in ra một dòng chứa đáp án.",
+    "notes": "Truy vấn thứ nhất: $1+2+3=6$. Truy vấn thứ hai: $2+3=5$.",
+    "tutorial": "Dùng mảng cộng dồn $p_i = a_1 + \\ldots + a_i$, đáp án là $p_r - p_{l-1}$. Lưu ý dùng long long."
+  },
+  "solution": {
+    "name": "main.cpp",
+    "code": "#include <bits/stdc++.h>\nusing namespace std;\nint main(){int n,q;scanf(\"%d %d\",&n,&q);vector<long long>p(n+1,0);for(int i=1;i<=n;i++){long long x;scanf(\"%lld\",&x);p[i]=p[i-1]+x;}while(q--){int l,r;scanf(\"%d %d\",&l,&r);printf(\"%lld\\n\",p[r]-p[l-1]);}}\n"
+  },
+  "validator": {
+    "name": "validator.cpp",
+    "code": "#include \"testlib.h\"\n#include <string>\nint main(int argc, char* argv[]) {\n    registerValidation(argc, argv);\n    std::string g = validator.group();\n    int lim = (g == \"1\") ? 1000 : 200000;\n    int n = inf.readInt(1, lim, \"n\"); inf.readSpace();\n    int q = inf.readInt(1, lim, \"q\"); inf.readEoln();\n    for (int i = 0; i < n; i++) { inf.readInt(-1000000000, 1000000000, \"a_i\"); if (i + 1 < n) inf.readSpace(); }\n    inf.readEoln();\n    for (int i = 0; i < q; i++) { int l = inf.readInt(1, n, \"l\"); inf.readSpace(); inf.readInt(l, n, \"r\"); inf.readEoln(); }\n    inf.readEof();\n}\n"
+  },
+  "generators": [
+    {
+      "name": "gen.cpp",
+      "code": "#include \"testlib.h\"\n#include <cstdio>\n// gen <n_max> <q_max> <salt>; salt (so thu tu test) chi dung lam seed\nint main(int argc, char* argv[]) {\n    registerGen(argc, argv, 1);\n    int nmax = atoi(argv[1]), qmax = atoi(argv[2]);\n    int n = rnd.next(std::max(1, nmax / 2), nmax), q = rnd.next(std::max(1, qmax / 2), qmax);\n    printf(\"%d %d\\n\", n, q);\n    for (int i = 0; i < n; i++) printf(\"%d%c\", rnd.next(-1000000000, 1000000000), i + 1 < n ? ' ' : '\\n');\n    for (int i = 0; i < q; i++) { int l = rnd.next(1, n), r = rnd.next(l, n); printf(\"%d %d\\n\", l, r); }\n}\n"
+    }
+  ],
+  "tests": [
+    {
+      "input": "3 2\n1 2 3\n1 3\n2 3\n",
+      "sample": true,
+      "output": "6\n5\n"
+    },
+    {
+      "input": "1 1\n5\n1 1\n"
+    },
+    {
+      "input": "2 2\n-1000000000 -1000000000\n1 2\n2 2\n"
+    }
+  ],
+  "subtask_policy": "complete_group",
+  "subtasks": [
+    {
+      "points": 40,
+      "tests": [
+        2
+      ]
+    },
+    {
+      "points": 60,
+      "tests": [
+        3
+      ],
+      "depends_on": [
+        1
+      ]
+    }
+  ],
+  "test_plan": [
+    {
+      "generator": "gen",
+      "args": "1000 1000",
+      "count": 6,
+      "subtask": 1
+    },
+    {
+      "generator": "gen",
+      "args": "200000 200000",
+      "count": "auto",
+      "subtask": 2
+    }
+  ],
+  "total_tests": 19
+}

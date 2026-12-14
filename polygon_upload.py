@@ -38,6 +38,11 @@ class UploadError(Exception):
     pass
 
 
+# Subtask scoring: "each_test" = mỗi test đúng được điểm riêng;
+# "complete_group" = chỉ được điểm của nhóm khi đúng mọi test trong nhóm.
+POLICIES = {"each_test": "EACH_TEST", "complete_group": "COMPLETE_GROUP"}
+
+
 def require(condition, message):
     if not condition:
         raise UploadError(message)
@@ -80,6 +85,7 @@ def assign_points(data, tests):
     require(bool(eligible), "At least one non-sample test is required for scoring")
     for t in tests:
         t["testPoints"] = "0.00"
+        t.pop("testGroup", None)
 
     def distribute(indices, amount):
         require(amount >= len(indices), "Too many tests for positive scores at 0.01-point precision")
@@ -90,9 +96,12 @@ def assign_points(data, tests):
     subtasks = data.get("subtasks")
     if subtasks is None:
         distribute(eligible, total)
-        return
+        return []
     require(isinstance(subtasks, list) and bool(subtasks), "subtasks must be a nonempty list")
+    default_policy = data.get("subtask_policy", "each_test")
+    require(default_policy in POLICIES, "subtask_policy must be 'each_test' or 'complete_group'")
     covered, allocated = set(), 0
+    groups = [{"group": "0", "pointsPolicy": "EACH_TEST", "feedbackPolicy": "COMPLETE", "dependencies": ""}]
     for j, sub in enumerate(subtasks, 1):
         require(isinstance(sub, dict), f"subtask {j}: expected object")
         amount = cents(sub.get("points"), f"subtask {j}.points")
@@ -100,14 +109,82 @@ def assign_points(data, tests):
         require(isinstance(indices, list) and bool(indices) and all(type(i) is int for i in indices), f"subtask {j}.tests: expected nonempty list of 1-based test indices")
         indices_set = set(indices)
         require(len(indices_set) == len(indices) and indices_set <= eligible and not indices_set & covered, f"subtask {j}: test indices must be unique, non-sample and disjoint")
+        policy = sub.get("policy", default_policy)
+        require(policy in POLICIES, f"subtask {j}.policy must be 'each_test' or 'complete_group'")
+        depends = sub.get("depends_on", [])
+        require(isinstance(depends, list) and all(type(d) is int and 1 <= d < j for d in depends),
+                f"subtask {j}.depends_on: expected list of earlier subtask numbers")
         distribute(indices_set, amount)
+        for i in indices_set:
+            tests[i - 1]["testGroup"] = str(j)
+        groups.append({"group": str(j), "pointsPolicy": POLICIES[policy],
+                       "feedbackPolicy": "ICPC" if policy == "complete_group" else "COMPLETE",
+                       "dependencies": ",".join(str(d) for d in sorted(set(depends)))})
         covered.update(indices_set)
         allocated += amount
     require(covered == eligible, "Subtasks must cover every non-sample test")
     require(allocated == total, "Subtask points must add up to total_points")
+    for t in tests:
+        t.setdefault("testGroup", "0")
+    return groups
 
 
-def score_plan(data, tests, script=None):
+def expand_test_plan(data, manual_count, generator_names):
+    """Turn "test_plan" (+ optional "total_tests") into Polygon script lines.
+
+    Each entry: {"generator": "gen", "args": "10 1000", "count": 5, "subtask": 2}.
+    One entry may use "count": "auto" to fill up to total_tests. A distinct
+    number is appended as the last argument so every line yields a new test.
+    Returns (script, subtasks) where subtasks has generated indices appended.
+    """
+    plan = data.get("test_plan")
+    script = data.get("test_script") or ""
+    subtasks = data.get("subtasks")
+    total = data.get("total_tests")
+    existing = [line for line in script.splitlines() if line.strip()]
+    if plan is None:
+        if total is not None:
+            require(type(total) is int and total == manual_count + len(existing),
+                    f"total_tests={total} but manifest has {manual_count + len(existing)} tests")
+        return data.get("test_script"), subtasks
+    require(isinstance(plan, list) and bool(plan), "test_plan must be a nonempty list")
+    require(total is None or (type(total) is int and 1 <= total <= 1000), "total_tests must be 1..1000")
+    subtasks = [dict(s, tests=list(s.get("tests", []))) for s in subtasks] if isinstance(subtasks, list) else subtasks
+    autos = [e for e in plan if isinstance(e, dict) and e.get("count") == "auto"]
+    require(len(autos) <= 1, "Only one test_plan entry may use count 'auto'")
+    fixed = 0
+    for k, entry in enumerate(plan, 1):
+        require(isinstance(entry, dict), f"test_plan[{k}]: expected object")
+        if entry.get("count") != "auto":
+            require(type(entry.get("count")) is int and entry["count"] >= 1, f"test_plan[{k}].count: positive integer or 'auto'")
+            fixed += entry["count"]
+    if autos:
+        require(total is not None, "count 'auto' needs total_tests")
+        remaining = total - manual_count - len(existing) - fixed
+        require(remaining >= 1, f"total_tests={total} leaves no room for the 'auto' entry")
+    index = manual_count + len(existing)
+    lines = list(existing)
+    for k, entry in enumerate(plan, 1):
+        gen = nonempty(entry.get("generator"), f"test_plan[{k}].generator")
+        require(gen in generator_names, f"test_plan[{k}]: unknown generator '{gen}' (use file name without extension)")
+        args = entry.get("args", "")
+        require(isinstance(args, str) and ">" not in args and "\n" not in args, f"test_plan[{k}].args: one line, no '>'")
+        count = remaining if entry.get("count") == "auto" else entry["count"]
+        target = entry.get("subtask")
+        if target is not None:
+            require(isinstance(subtasks, list) and type(target) is int and 1 <= target <= len(subtasks),
+                    f"test_plan[{k}].subtask: expected a subtask number 1..{len(subtasks) if isinstance(subtasks, list) else 0}")
+        for _ in range(count):
+            index += 1
+            lines.append(" ".join(x for x in (gen, args.strip(), str(index)) if x) + f" > {index}")
+            if target is not None:
+                subtasks[target - 1]["tests"].append(index)
+    require(index <= 1000, "Polygon supports at most 1000 tests")
+    require(total is None or index == total, f"total_tests={total} but plan produces {index} tests")
+    return "\n".join(lines), subtasks
+
+
+def score_plan(data, tests, script=None, groups=None):
     rows = [dict(t) for t in tests]
     if script:
         generated = []
@@ -119,7 +196,9 @@ def score_plan(data, tests, script=None):
             generated.append(int(match.group(1)))
         require(sorted(generated) == list(range(len(rows) + 1, len(rows) + len(generated) + 1)), "Generated test indices must follow manual tests consecutively")
         rows.extend({"testIndex": i, "testUseInStatements": False} for i in sorted(generated))
-    assign_points(data, rows)
+    found = assign_points(data, rows)
+    if groups is not None:
+        groups.extend(found)
     return rows
 
 
@@ -170,19 +249,24 @@ def load_problem(path):
         normalized.append(row)
     require(any(t["testUseInStatements"] for t in normalized), "At least one sample is required")
     generators = [source(item, path.parent, "generator") for item in data.get("generators", [])]
-    script = data.get("test_script")
-    require(bool(generators) == bool(script), "Provide generators and test_script together")
+    script, subtasks = expand_test_plan(data, len(normalized), {g["name"].rsplit(".", 1)[0] for g in generators})
+    require(bool(generators) == bool(script), "Provide generators together with test_script or test_plan")
     if generators:
         nonempty(script, "test_script")
-    scoring = {k: data[k] for k in ("total_points", "subtasks") if k in data}
-    plan = score_plan(scoring, normalized, script)
+    scoring = {k: data[k] for k in ("total_points", "subtask_policy") if k in data}
+    if subtasks is not None:
+        scoring["subtasks"] = subtasks
+    groups = []
+    plan = score_plan(scoring, normalized, script, groups)
     for row, scored in zip(normalized, plan):
         row["testPoints"] = scored["testPoints"]
+        if "testGroup" in scored:
+            row["testGroup"] = scored["testGroup"]
     names = [checker["name"], *(g["name"] for g in generators)]
     if validator:
         names.append(validator["name"])
     require(len(names) == len(set(names)), "Source filenames must be unique")
-    return {"name": slug, "statement": st, "limits": {"timeLimit": tl, "memoryLimit": ml, "interactive": False}, "solution": solution, "checker": checker, "validator": validator, "tags": tags, "tests": normalized, "generators": generators, "script": script, "scoring": scoring, "score_plan": plan}
+    return {"name": slug, "statement": st, "limits": {"timeLimit": tl, "memoryLimit": ml, "interactive": False}, "solution": solution, "checker": checker, "validator": validator, "tags": tags, "tests": normalized, "generators": generators, "script": script, "scoring": scoring, "score_plan": plan, "groups": groups}
 
 
 def signed_parameters(method, parameters, key, secret, *, stamp=None, nonce=None):
@@ -276,6 +360,74 @@ def watch(api, pid, package, log=print, timeout=900, before=None, revision=None)
     raise UploadError(f"Timed out watching problem {pid}, package {package}. Inspect Packages or use --watch.")
 
 
+LINK_RE = re.compile(r'url="(https://polygon\.codeforces\.com/[A-Za-z0-9]+/[^/"]+/[^/"]+)"')
+
+
+def problem_link(api, pid):
+    """Return the Polygon problem URL (the one Codeforces Gym/mashup accepts).
+
+    The API has no field for it, but problem.xml inside every built package
+    carries it. The zip is streamed and reading stops at problem.xml.
+    """
+    import struct
+    import zipfile
+    import zlib
+    import io
+    packages = [p for p in api.call("problem.packages", problemId=pid) if p.get("state") == "READY"]
+    require(bool(packages), f"Problem {pid}: chưa có package READY, hãy build trên Polygon trước")
+    package = max(packages, key=lambda p: p["id"])
+    time.sleep(max(0, 2.0 - (time.monotonic() - getattr(api, "last_request", 0))))
+    data = urlencode(signed_parameters("problem.package", {"problemId": pid, "packageId": package["id"], "type": "standard"}, api.key, api.secret)).encode("utf-8")
+    req = Request(BASE_URL + "problem.package", data=data, method="POST",
+                  headers={"Content-Type": "application/x-www-form-urlencoded; charset=UTF-8", "User-Agent": "PolygonTutorUploader/1.0"})
+    api.last_request = time.monotonic()
+    try:
+        response = urlopen(req, timeout=120)
+    except HTTPError as exc:
+        raise UploadError(f"problem.package: HTTP {exc.code}") from None
+    except (URLError, TimeoutError):
+        raise UploadError("problem.package: connection failed") from None
+    with response:
+        buf = bytearray()
+        def need(n):
+            while len(buf) < n:
+                chunk = response.read(1 << 16)
+                if not chunk:
+                    raise EOFError
+                buf.extend(chunk)
+        def found(xml):
+            match = LINK_RE.search(xml.decode("utf-8", "replace"))
+            require(match is not None, f"Problem {pid}: problem.xml has no url")
+            return match.group(1)
+        pos = 0
+        try:
+            while True:
+                need(pos + 30)
+                head = bytes(buf[pos:pos + 30])
+                if head[:4] != b"PK\x03\x04":
+                    break
+                flags, method = struct.unpack("<HH", head[6:10])
+                size, _, name_len, extra_len = struct.unpack("<IIHH", head[18:30])
+                if flags & 8:
+                    break  # sizes only after the data: fall back to the whole archive
+                need(pos + 30 + name_len)
+                name = bytes(buf[pos + 30:pos + 30 + name_len]).decode("utf-8", "replace")
+                start = pos + 30 + name_len + extra_len
+                need(start + size)
+                if name == "problem.xml":
+                    body = bytes(buf[start:start + size])
+                    return found(zlib.decompress(body, -15) if method == 8 else body)
+                pos = start + size
+        except EOFError:
+            pass
+        buf.extend(response.read())
+    try:
+        with zipfile.ZipFile(io.BytesIO(bytes(buf))) as archive:
+            return found(archive.read("problem.xml"))
+    except (zipfile.BadZipFile, KeyError):
+        raise UploadError(f"Problem {pid}: không đọc được problem.xml trong package") from None
+
+
 def grant_codeforces(api, pid, *, preserve_existing=True):
     """Give Codeforces access without downgrading any existing permission."""
     if preserve_existing:
@@ -345,6 +497,9 @@ def upload(api, problem, *, draft=False, build=False, log=print, update=None, wa
             call("problem.saveFile", type="source", **problem["validator"], checkExisting=update is None)
             call("problem.setValidator", validator=problem["validator"]["name"])
         call("problem.enablePoints", enable=True)
+        groups = problem.get("groups") or []
+        if groups:
+            call("problem.enableGroups", testset="tests", enable=True)
         for test in plan[:len(problem["tests"])]:
             call("problem.saveTest", **test, checkExisting=update is None)
         for generator in problem["generators"]:
@@ -352,7 +507,10 @@ def upload(api, problem, *, draft=False, build=False, log=print, update=None, wa
         if problem["script"]:
             call("problem.saveScript", testset="tests", source=problem["script"])
             for test in plan[len(problem["tests"]):]:
-                call("problem.saveTest", testset="tests", testIndex=test["testIndex"], testPoints=test["testPoints"])
+                extra = {"testGroup": test["testGroup"]} if "testGroup" in test else {}
+                call("problem.saveTest", testset="tests", testIndex=test["testIndex"], testPoints=test["testPoints"], **extra)
+        for group in groups:
+            call("problem.saveTestGroup", testset="tests", **group)
         if problem["tags"]:
             call("problem.saveTags", tags=",".join(problem["tags"]))
         if not draft:
@@ -404,9 +562,15 @@ def update_scores(api, problem, *, draft=False, log=print):
             remote_input = remote_input.replace("\r\n", "\n").replace("\r", "\n").rstrip("\n")
             require(remote_input == local["testInput"].rstrip("\n"), f"{slug}: remote test {t['index']} differs from manifest; cannot safely match subtask")
     api.call("problem.enablePoints", problemId=pid, enable=True)
+    groups = problem.get("groups") or []
+    if groups:
+        api.call("problem.enableGroups", problemId=pid, testset="tests", enable=True)
     for i, t in expected.items():
-        log(f"  Test {i}/{len(expected)}: {t['testPoints']} points")
-        api.call("problem.saveTest", problemId=pid, testset="tests", testIndex=i, testPoints=t["testPoints"])
+        log(f"  Test {i}/{len(expected)}: {t['testPoints']} points" + (f" (group {t['testGroup']})" if "testGroup" in t else ""))
+        extra = {"testGroup": t["testGroup"]} if "testGroup" in t else {}
+        api.call("problem.saveTest", problemId=pid, testset="tests", testIndex=i, testPoints=t["testPoints"], **extra)
+    for group in groups:
+        api.call("problem.saveTestGroup", problemId=pid, testset="tests", **group)
     verified = api.call("problem.tests", problemId=pid, testset="tests", noInputs=True)
     require({t["index"]: Decimal(str(t.get("points", 0))) for t in verified} == {i: Decimal(t["testPoints"]) for i, t in expected.items()}, f"{slug}: score verification failed")
     if not draft:

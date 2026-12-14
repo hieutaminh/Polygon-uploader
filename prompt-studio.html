@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polygon Tutor</title>
+<style>
+:root{
+  --bg:#f4f5fa; --panel:#fff; --ink:#1c2033; --muted:#6b7090; --line:#e4e6f0;
+  --accent:#4f46e5; --accent-soft:#eef0ff; --accent-ink:#3730a3;
+  --ok:#0f9d6b; --ok-soft:#e6f7f0; --warn:#c2410c; --warn-soft:#fff2ea;
+  --radius:14px; --shadow:0 1px 2px rgba(20,24,60,.05),0 4px 16px rgba(20,24,60,.06);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:14px/1.5 "Segoe UI",system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--bg)}
+button,input,textarea,select{font:inherit;color:inherit}
+.app{display:grid;grid-template-rows:auto 1fr;grid-template-columns:260px minmax(520px,1fr) minmax(380px,40%);grid-template-rows:auto 1fr;height:100vh}
+header{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:12px 20px;background:var(--panel);border-bottom:1px solid var(--line)}
+.logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#6366f1,#8b5cf6);display:grid;place-items:center;color:#fff;font-weight:700}
+header h1{font-size:16px;margin:0}
+header p{margin:0;color:var(--muted);font-size:12.5px}
+header .spacer{flex:1}
+.btn{border:1px solid var(--line);background:var(--panel);padding:7px 13px;border-radius:10px;cursor:pointer;transition:.15s;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{border-color:#c9cce0;background:#fafbff}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:#4338ca}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--muted)}
+.btn.ghost:hover{background:#f0f1f7;color:var(--ink)}
+.btn.small{padding:4px 9px;font-size:12.5px;border-radius:8px}
+.btn.danger:hover{color:#b91c1c;border-color:#f3c4c4;background:#fff5f5}
+
+/* sidebar */
+aside{border-right:1px solid var(--line);background:var(--panel);overflow:auto;padding:14px 12px;display:flex;flex-direction:column;gap:12px}
+.side-title{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;padding:0 6px}
+.plist{display:flex;flex-direction:column;gap:6px}
+.pitem{display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:11px;cursor:pointer;border:1px solid transparent;transition:.15s}
+.pitem:hover{background:#f6f7fc}
+.pitem.active{background:var(--accent-soft);border-color:#d9dcff}
+.pnum{width:26px;height:26px;border-radius:8px;background:#eceef6;display:grid;place-items:center;font-weight:600;font-size:12.5px;flex:none}
+.pitem.active .pnum{background:var(--accent);color:#fff}
+.pmeta{min-width:0}
+.pname{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.psub{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;margin-left:auto}
+.dot.ok{background:var(--ok)} .dot.bad{background:var(--warn)}
+
+/* editor */
+main{overflow:auto;padding:18px 20px 60px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 18px;margin-bottom:14px}
+.card h2{font-size:14.5px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+.card h2 .ico{width:24px;height:24px;border-radius:7px;background:var(--accent-soft);color:var(--accent-ink);display:grid;place-items:center;font-size:13px}
+.card h2 .right{margin-left:auto;font-weight:400}
+.row{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start;margin-bottom:12px}
+.row:last-child{margin-bottom:0}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field.grow{flex:1 1 220px}
+.label{font-size:12.5px;color:var(--muted);font-weight:600}
+.hint{font-size:12px;color:var(--muted)}
+input[type=text],input[type=number],textarea{border:1px solid var(--line);border-radius:10px;padding:8px 11px;background:#fcfcfe;outline:none;transition:.15s;width:100%}
+input:focus,textarea:focus{border-color:#a5a8f5;box-shadow:0 0 0 3px #e4e5ff;background:#fff}
+textarea{resize:vertical;min-height:64px}
+.seg{display:inline-flex;background:#eff0f6;border-radius:11px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;padding:6px 12px;border-radius:9px;cursor:pointer;color:var(--muted);font-weight:500;transition:.15s}
+.seg button:hover{color:var(--ink)}
+.seg button.on{background:#fff;color:var(--accent-ink);box-shadow:0 1px 3px rgba(20,24,60,.12)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 11px;cursor:pointer;font-size:13px;transition:.15s;user-select:none}
+.chip:hover{border-color:#c4c7e4}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.stepper{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.stepper button{border:0;background:transparent;width:30px;height:32px;cursor:pointer;font-size:16px;color:var(--muted)}
+.stepper button:hover{background:#f1f2f8;color:var(--ink)}
+.stepper input{border:0;border-radius:0;width:64px;text-align:center;padding:5px 2px;background:transparent;box-shadow:none!important}
+.switch{display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none;padding:6px 0}
+.switch .tg{width:36px;height:20px;border-radius:999px;background:#d7d9e6;position:relative;transition:.2s;flex:none}
+.switch .tg::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:.2s}
+.switch.on .tg{background:var(--accent)}
+.switch.on .tg::after{left:18px}
+.switch.locked{cursor:default;opacity:.8}
+.switch small{display:block;color:var(--muted);font-size:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px}
+
+/* subtasks */
+.sublist{display:flex;flex-direction:column;gap:8px}
+.sub{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-end;border:1px solid var(--line);border-radius:12px;padding:9px 10px;background:#fcfcfe}
+.sub .badge{align-self:center;flex:none;width:30px;height:30px;border-radius:9px;background:var(--accent-soft);color:var(--accent-ink);display:grid;place-items:center;font-weight:700}
+.sub .wide{flex:1 1 180px;min-width:160px}
+.sub .mini{font-size:11px;color:var(--muted);display:block;margin-bottom:2px}
+.sub .stepper button{width:24px;height:28px}
+.sub .stepper input{width:44px}
+.bar{display:flex;height:12px;border-radius:999px;overflow:hidden;background:#eceef6;margin-top:10px}
+.bar span{display:block;height:100%;transition:width .25s}
+.legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:6px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+
+.status{display:flex;flex-direction:column;gap:6px}
+.msg{padding:7px 11px;border-radius:10px;font-size:13px}
+.msg.ok{background:var(--ok-soft);color:#0b6e4b}
+.msg.bad{background:var(--warn-soft);color:var(--warn)}
+.kpis{display:flex;gap:10px;flex-wrap:wrap}
+.kpi{background:#f6f7fc;border-radius:11px;padding:8px 12px;min-width:92px}
+.kpi b{display:block;font-size:18px}
+.kpi span{font-size:11.5px;color:var(--muted)}
+
+/* preview */
+section.preview{border-left:1px solid var(--line);background:#fbfbfe;display:flex;flex-direction:column;min-width:0}
+.ptools{display:flex;gap:8px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+.ptools .seg button{padding:5px 10px}
+.ptools .count{margin-left:auto;color:var(--muted);font-size:12px}
+pre#out{margin:0;flex:1;overflow:auto;padding:16px 18px;font:12.5px/1.55 Consolas,"Cascadia Mono",monospace;white-space:pre-wrap;word-break:break-word;color:#2a2f4a}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);background:#1c2033;color:#fff;padding:9px 16px;border-radius:10px;opacity:0;transition:.25s;pointer-events:none;font-size:13px}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.fade{animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* tabs & views */
+.tabs{display:flex;gap:4px;background:#eff0f6;border-radius:12px;padding:4px;margin-left:18px}
+.tabs button{border:0;background:transparent;padding:7px 14px;border-radius:9px;cursor:pointer;color:var(--muted);font-weight:600;transition:.15s;display:flex;gap:6px;align-items:center}
+.tabs button:hover{color:var(--ink)}
+.tabs button.on{background:#fff;color:var(--accent-ink);box-shadow:0 1px 3px rgba(20,24,60,.12)}
+.tabs .pill{background:var(--accent);color:#fff;border-radius:999px;font-size:11px;padding:0 7px;line-height:18px}
+.view{grid-column:1/-1;display:none;min-height:0}
+.app[data-view="bank"] > aside,.app[data-view="bank"] > main,.app[data-view="bank"] > section.preview,
+.app[data-view="account"] > aside,.app[data-view="account"] > main,.app[data-view="account"] > section.preview{display:none}
+.app[data-view="bank"] #view-bank{display:grid}
+.app[data-view="account"] #view-account{display:block}
+.app:not([data-view="prompt"]) .prompt-only{display:none}
+#view-bank{grid-template-columns:minmax(0,1fr) 400px;min-height:0}
+.bank-main{overflow:auto;padding:18px 20px 40px}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.toolbar input[type=text]{max-width:340px}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:12px;max-height:46vh;background:#fff}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th{position:sticky;top:0;background:#f7f8fc;text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:9px 10px;border-bottom:1px solid var(--line);z-index:1}
+td{padding:7px 10px;border-bottom:1px solid #f0f1f6;vertical-align:middle}
+tr:hover td{background:#fafbff}
+tr.sel td{background:var(--accent-soft)}
+td input[type=text]{padding:4px 8px;border-radius:7px;font-size:13px;min-width:90px}
+td .slug{font-family:Consolas,monospace;font-size:12px;color:var(--muted)}
+.tag{display:inline-block;background:#f1f2f8;border-radius:6px;padding:1px 7px;font-size:12px;margin:1px 2px 1px 0}
+.pid{font-family:Consolas,monospace}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+.actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-top:14px}
+.actions .card{margin:0}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.logpane{border-left:1px solid var(--line);background:#0f1222;color:#d7dbf5;display:flex;flex-direction:column;min-height:0}
+.loghead{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid #22263d}
+.loghead b{flex:1;font-size:13.5px}
+.loghead .btn{background:#1b1f36;border-color:#2b3050;color:#d7dbf5}
+#log{flex:1;overflow:auto;margin:0;padding:12px 14px;font:12.5px/1.55 Consolas,monospace;white-space:pre-wrap;word-break:break-word}
+.spin{width:10px;height:10px;border-radius:50%;background:#34d399;box-shadow:0 0 0 0 rgba(52,211,153,.6);animation:pulse 1.2s infinite}
+.spin.off{background:#4b5070;animation:none}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(52,211,153,.6)}70%{box-shadow:0 0 0 8px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
+.filepick{display:flex;align-items:center;gap:8px;border:1px dashed #c9cce0;border-radius:10px;padding:7px 10px;cursor:pointer;background:#fcfcfe;font-size:13px}
+.filepick:hover{border-color:var(--accent)}
+.filepick span{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#view-account{overflow:auto;padding:28px}
+.acc{max-width:620px;margin:0 auto}
+.chipstat{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:600}
+.chipstat.ok{background:var(--ok-soft);color:#0b6e4b}.chipstat.bad{background:var(--warn-soft);color:var(--warn)}
+.offline{background:var(--warn-soft);color:var(--warn);padding:12px 14px;border-radius:12px;margin-bottom:14px}
+dialog{border:0;border-radius:16px;padding:0;box-shadow:0 20px 60px rgba(20,24,60,.25);width:min(760px,92vw)}
+dialog::backdrop{background:rgba(15,18,34,.45)}
+.dlg{padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+.dlg h3{margin:0;font-size:16px}
+.pidcell{display:flex;align-items:center;gap:2px;white-space:nowrap}
+.pidcell .btn.small{padding:2px 6px}
+.linkshort{font-size:12px;max-width:190px;overflow:hidden;text-overflow:ellipsis;display:inline-block;vertical-align:middle;color:var(--accent-ink)}
+.steps{margin:8px 0 0;padding-left:18px;color:var(--muted);font-size:12.5px}
+.steps li{margin:2px 0}
+.linklist{display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto}
+.linkrow{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:6px 8px}
+.linkrow .letter{width:26px;height:26px;border-radius:7px;background:var(--accent-soft);color:var(--accent-ink);display:grid;place-items:center;font-weight:700}
+.linkrow input{font:12px Consolas,monospace;padding:5px 8px}
+.linkrow small{color:var(--muted)}
+.dlg textarea{min-height:320px;font:12.5px/1.5 Consolas,monospace}
+@media (max-width:1180px){
+  .app{grid-template-columns:220px 1fr;grid-template-rows:auto 1fr auto;height:auto;min-height:100vh}
+  section.preview{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);min-height:420px}
+}
+</style>
+</head>
+<body>
+<div class="app" data-view="prompt">
+  <header>
+    <div class="logo">P</div>
+    <div><h1>Polygon Tutor</h1><p>Soạn prompt · quản lý ngân hàng đề · upload lên Polygon</p></div>
+    <nav class="tabs" id="tabs">
+      <button data-view="prompt" class="on">✎ Soạn prompt</button>
+      <button data-view="bank">📚 Ngân hàng & Upload <span class="pill" id="bankCount" hidden></span></button>
+      <button data-view="account">🔑 Tài khoản</button>
+    </nav>
+    <div class="spacer"></div>
+    <button class="btn ghost prompt-only" id="btnImport" title="Mở cấu hình đã lưu">📂 Mở cấu hình</button>
+    <button class="btn ghost prompt-only" id="btnExport" title="Lưu cấu hình ra file">💾 Lưu cấu hình</button>
+    <input type="file" id="fileImport" accept=".json" hidden>
+  </header>
+
+  <aside>
+    <div class="side-title">Bối cảnh chung</div>
+    <div class="field" style="padding:0 4px">
+      <span class="label">Đối tượng</span>
+      <div class="seg" data-gseg="audience"></div>
+    </div>
+    <div class="field" style="padding:0 4px">
+      <span class="label">Kiến thức đã học</span>
+      <textarea data-g="knowledge" rows="3" placeholder="VD: vòng lặp, mảng một chiều, sắp xếp, mảng cộng dồn"></textarea>
+    </div>
+    <div class="field" style="padding:0 4px">
+      <span class="label">Ghi chú chung cho AI</span>
+      <textarea data-g="notes" rows="2" placeholder="VD: đề thi HSG cấp tỉnh, 150 phút"></textarea>
+    </div>
+    <div class="side-title" style="margin-top:6px;display:flex;align-items:center">Danh sách bài <span style="flex:1"></span></div>
+    <div class="plist" id="plist"></div>
+    <div style="display:flex;gap:6px;padding:0 4px">
+      <button class="btn small primary" id="btnAdd">＋ Thêm bài</button>
+      <button class="btn small" id="btnDup">⧉ Nhân bản</button>
+      <button class="btn small danger" id="btnDel">🗑 Xoá</button>
+    </div>
+  </aside>
+
+  <main id="editor"></main>
+
+  <section class="preview">
+    <div class="ptools">
+      <div class="seg" id="scope">
+        <button data-scope="one" class="on">Bài đang chọn</button>
+        <button data-scope="all">Tất cả bài</button>
+      </div>
+      <button class="btn primary" id="btnCopy">📋 Copy prompt</button>
+      <button class="btn" id="btnDownload">⬇ Tải .txt</button>
+      <span class="count" id="count"></span>
+    </div>
+    <pre id="out"></pre>
+  </section>
+  <div class="view" id="view-bank">
+    <div class="bank-main">
+      <div class="offline" id="offlineBank" hidden>Trang đang mở trực tiếp từ file nên không upload được. Hãy mở bằng <b>Polygon-Tutor.cmd</b>.</div>
+      <div class="toolbar">
+        <input type="text" id="bankSearch" placeholder="🔍 Tìm theo tên, slug, chủ đề, độ khó, buổi học">
+        <button class="btn primary" id="btnPickJson">＋ Nhập file JSON</button>
+        <button class="btn" id="btnPasteJson">📋 Dán JSON từ AI</button>
+        <input type="file" id="fileJson" accept=".json" multiple hidden>
+        <span class="hint" id="selInfo" style="margin-left:auto"></span>
+      </div>
+      <div class="tablewrap"><table>
+        <thead><tr><th style="width:34px"><input type="checkbox" id="checkAll"></th><th>Tên bài</th><th>Chủ đề</th><th>Độ khó</th><th>Buổi học</th><th>Polygon ID / link</th><th></th></tr></thead>
+        <tbody id="bankRows"></tbody>
+      </table></div>
+
+      <div class="actions">
+        <div class="card">
+          <h2><span class="ico">🚀</span>Upload lên Polygon</h2>
+          <p class="hint" style="margin-top:-4px">Tạo bài, tải đề/solution/checker/validator/test, commit, cấp quyền codeforces, build có verify và theo dõi tới khi xong.</p>
+          <div class="btnrow" style="margin-bottom:10px">
+            <button class="btn primary" data-up="new">🚀 Upload bài mới</button>
+            <button class="btn" data-up="scores">🎯 Chỉ cập nhật điểm</button>
+          </div>
+          <div class="btnrow">
+            <input type="number" id="updPid" placeholder="Polygon ID" style="width:130px">
+            <button class="btn" data-up="update">♻ Cập nhật bài theo ID</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2><span class="ico">🧪</span>Sinh test / Stress (1 bài)</h2>
+          <div class="row">
+            <label class="filepick grow" style="flex:1"><b>Generator</b><span id="genName">chọn .py/.cpp (nhận seed size)</span><input type="file" id="genFile" accept=".py,.cpp,.cc,.cxx" hidden></label>
+          </div>
+          <div class="row">
+            <label class="filepick" style="flex:1"><b>Brute</b><span id="bruteName">tuỳ chọn, để stress</span><input type="file" id="bruteFile" accept=".py,.cpp,.cc,.cxx" hidden></label>
+          </div>
+          <div class="row" style="align-items:center">
+            <div class="field"><span class="label">Số seed</span><input type="number" id="qaRounds" value="100" min="1" style="width:100px"></div>
+            <div class="field"><span class="label">Size</span><input type="number" id="qaSize" value="20" min="1" style="width:100px"></div>
+            <div class="switch" id="qaSave"><span class="tg"></span><span>Lưu test sinh ra vào bài</span></div>
+          </div>
+          <button class="btn primary" id="btnQa">▶ Chạy</button>
+        </div>
+
+        <div class="card">
+          <h2><span class="ico">🏁</span>Đưa vào contest / mashup</h2>
+          <div class="field" style="margin-bottom:10px"><span class="label">URL contest, mashup hoặc Gym</span><input type="text" id="contestUrl" placeholder="https://codeforces.com/gym/123456"></div>
+          <div class="btnrow" style="margin-bottom:8px">
+            <button class="btn primary" id="btnContest">🏁 Đưa lên contest</button>
+            <button class="btn" id="btnCopyLinks">📋 Copy link bài đã chọn</button>
+          </div>
+          <div class="btnrow">
+            <button class="btn small" id="btnCsv">⬇ Xuất CSV</button>
+            <button class="btn small" data-up="grant" title="Cấp quyền READ cho user codeforces trên mọi bài bạn sở hữu">🔓 Cấp quyền codeforces mọi bài</button>
+          </div>
+          <ol class="steps">
+            <li>Chọn các bài trong bảng, bấm <b>Đưa lên contest</b>: tool lấy link Polygon còn thiếu rồi hiện danh sách link.</li>
+            <li>Trên trang Gym/mashup (vai trò quản lý) mở tab <b>PROBLEMS</b> → khung <b>Add Problems</b>.</li>
+            <li>Dán từng link vào ô Name, bấm dấu <b>+</b> để thêm dòng, cuối cùng bấm <b>Add problems</b>.</li>
+          </ol>
+          <p class="hint">Codeforces chỉ nhận link dạng polygon.codeforces.com/…, không nhận ID số, và không có API để tự thêm bài.</p>
+        </div>
+
+        <div class="card">
+          <h2><span class="ico">⋯</span>Khác</h2>
+          <div class="btnrow" style="margin-bottom:10px">
+            <button class="btn" id="btnExportJson">⬇ Xuất JSON bài đã chọn</button>
+            <button class="btn danger" id="btnDelBank">🗑 Xoá khỏi ngân hàng</button>
+          </div>
+          <div class="btnrow">
+            <input type="number" id="watchPid" placeholder="Problem ID" style="width:120px">
+            <input type="number" id="watchPkg" placeholder="Package ID" style="width:120px">
+            <button class="btn" id="btnWatch">👀 Theo dõi package</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="logpane">
+      <div class="loghead"><span class="spin off" id="spin"></span><b id="jobTitle">Nhật ký</b><button class="btn small" id="btnCopyLog">Copy</button><button class="btn small" id="btnClearLog">Xoá</button></div>
+      <pre id="log">Chưa có tác vụ nào.</pre>
+    </div>
+  </div>
+
+  <div class="view" id="view-account">
+    <div class="acc">
+      <div class="offline" id="offlineAcc" hidden>Trang đang mở trực tiếp từ file. Hãy mở bằng <b>Polygon-Tutor.cmd</b> để dùng tài khoản.</div>
+      <div class="card">
+        <h2><span class="ico">🔑</span>Tài khoản Polygon <span class="right" id="accStatus"></span></h2>
+        <p class="hint" style="margin-top:-4px">Tạo key tại Polygon → Settings → API Keys → Create. Key được mã hoá bằng DPAPI của Windows, chỉ tài khoản Windows này đọc được.</p>
+        <div class="row">
+          <div class="field grow"><span class="label">API key</span><input type="text" id="accKey" autocomplete="off" spellcheck="false"></div>
+        </div>
+        <div class="row">
+          <div class="field grow"><span class="label">API secret</span><input type="text" id="accSecret" autocomplete="off" spellcheck="false" style="-webkit-text-security:disc"></div>
+        </div>
+        <div class="switch on" id="accSave"><span class="tg"></span><span>Lưu trên máy (mã hoá)<small>Tắt để chỉ dùng tới khi đóng tool</small></span></div>
+        <div class="btnrow" style="margin-top:12px">
+          <button class="btn primary" id="btnAccSave">Lưu key</button>
+          <button class="btn danger" id="btnAccForget">Quên key đã lưu</button>
+          <button class="btn ghost" id="btnOpenPolygon">↗ Mở Polygon</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<dialog id="dlgLinks"><div class="dlg">
+  <h3>Link Polygon để thêm vào contest</h3>
+  <span class="hint">Dán lần lượt từng link vào ô <b>Add Problems</b> trên Codeforces (bấm + để thêm dòng).</span>
+  <div class="linklist" id="linkList"></div>
+  <div class="btnrow" style="justify-content:flex-end">
+    <button class="btn" id="btnLinksClose">Đóng</button>
+    <button class="btn" id="btnLinksCopyAll">📋 Copy tất cả</button>
+    <button class="btn primary" id="btnLinksOpen">↗ Mở trang contest</button>
+  </div>
+</div></dialog>
+<dialog id="dlgPaste"><div class="dlg">
+  <h3>Dán JSON bài tập</h3>
+  <span class="hint">Dán nội dung một file JSON mà AI tạo ra. Tool kiểm tra trước khi đưa vào ngân hàng.</span>
+  <textarea id="pasteText" placeholder='{"name": "tutor-...", ...}'></textarea>
+  <div id="pasteMsg"></div>
+  <div class="btnrow" style="justify-content:flex-end">
+    <button class="btn" id="btnPasteCancel">Đóng</button>
+    <button class="btn" id="btnPasteCheck">Kiểm tra</button>
+    <button class="btn primary" id="btnPasteAdd">Đưa vào ngân hàng</button>
+  </div>
+</div></dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const KEY = "polygon-prompt-studio-v1";
+const TOPICS = ["Mảng","Chuỗi","Số học","Sắp xếp","Tham lam","Hai con trỏ","Tìm kiếm nhị phân","Mảng cộng dồn","Quy hoạch động","Đệ quy / Quay lui","Đồ thị","BFS / DFS","Đường đi ngắn nhất","Cây","DSU","Stack / Queue","Bitmask","Hình học","Cấu trúc dữ liệu","Mô phỏng","Tổ hợp","Xâu con / Hash"];
+const LEVELS = ["Rất dễ","Dễ","Trung bình","Khó","Rất khó"];
+const AUDIENCE = ["THCS","THPT","HSG tỉnh","Chuyên tin"];
+const COLORS = ["#6366f1","#0ea5e9","#10b981","#f59e0b","#ef4444","#8b5cf6","#ec4899","#14b8a6"];
+
+let uid = Date.now();
+function newProblem(n){
+  return {id:++uid, title:"Bài "+n, idea:"", source:"new", original:"", topics:[], level:"Trung bình",
+    tl:1000, ml:256, checker:"token", eps:"1e-6",
+    scoring:"uniform", points:100, samples:2, manual:4, useGen:true,
+    tiers:[{name:"Nhỏ",args:"n nhỏ (≤ 10)",count:3},{name:"Vừa",args:"n ≈ 1000",count:4},{name:"Lớn",args:"n tối đa, ngẫu nhiên",count:5},{name:"Biên",args:"n tối đa, trường hợp xấu nhất",count:2}],
+    subtasks:[{points:40,limit:"n ≤ 1000",manual:2,gen:5,dep:false},{points:60,limit:"Không có ràng buộc thêm",manual:2,gen:8,dep:true}],
+    split:"auto", autoTests:20,
+    tutorial:true, notesSample:true, stress:true, story:true};
+}
+let state = load() || {audience:"HSG tỉnh", knowledge:"", notes:"", problems:[newProblem(1)], cur:0, scope:"one"};
+function load(){ try{ return JSON.parse(localStorage.getItem(KEY)); }catch(e){ return null; } }
+function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+const P = () => state.problems[state.cur];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ---------- numbers & checks ---------- */
+const isAuto = p => p.source === "port" && (p.split || "auto") === "auto";
+function plan(p){
+  if(isAuto(p)){
+    const r = {auto:true, samples:"đề", manual:"tự", gen:"tự", total:+(p.autoTests||20), subtasks:[], errors:[]};
+    if(!p.original.trim()) r.errors.push("Dán đề gốc để AI đọc subtask và ràng buộc.");
+    if(r.total < 3 || r.total > 1000) r.errors.push("Tổng số test phải từ 3 đến 1000.");
+    if(!(p.points > 0)) r.errors.push("Tổng điểm phải > 0.");
+    return r;
+  }
+  const r = {samples:p.samples, manual:0, gen:0, total:0, subtasks:[], errors:[]};
+  if(p.scoring === "uniform"){
+    r.manual = p.manual;
+    r.gen = p.useGen ? p.tiers.reduce((a,t)=>a+(+t.count||0),0) : 0;
+    if(r.manual + r.gen < 1) r.errors.push("Cần ít nhất 1 test chấm điểm (không tính sample).");
+  } else {
+    let idx = p.samples, pts = 0;
+    p.subtasks.forEach((s,k)=>{
+      const tests = []; for(let i=0;i<s.manual;i++) tests.push(++idx);
+      const gen = p.useGen ? s.gen : 0;
+      r.subtasks.push({tests, gen});
+      r.manual += s.manual; r.gen += gen; pts += +s.points||0;
+      if(s.manual + gen < 1) r.errors.push(`Subtask ${k+1} chưa có test nào.`);
+      if(!(+s.points > 0)) r.errors.push(`Subtask ${k+1} phải có điểm > 0.`);
+    });
+    if(!p.subtasks.length) r.errors.push("Thêm ít nhất một subtask.");
+    if(Math.round(pts*100) !== Math.round(p.points*100)) r.errors.push(`Tổng điểm subtask = ${+pts.toFixed(2)}, cần bằng ${p.points}.`);
+  }
+  r.total = r.samples + r.manual + r.gen;
+  if(r.total > 1000) r.errors.push("Polygon cho tối đa 1000 test.");
+  if(p.samples < 1) r.errors.push("Cần ít nhất 1 sample.");
+  if(!(p.points > 0)) r.errors.push("Tổng điểm phải > 0.");
+  return r;
+}
+
+/* ---------- prompt ---------- */
+function skeleton(p, n){
+  const r = plan(p), slug = "tutor-" + slugify(p.title || ("bai-"+n));
+  const j = {name:slug, total_points:+p.points, time_limit_ms:+p.tl, memory_limit_mb:+p.ml, tags:["<tag tiếng Anh>"],
+    statement:{language:"english", title:p.title||"<tiêu đề>", legend:"<đề bài>", input:"<dữ liệu vào>", output:"<kết quả>"},
+    solution:{name:"main.cpp", code:"<C++17>"}};
+  if(p.notesSample) j.statement.notes = "<giải thích sample>";
+  if(p.tutorial) j.statement.tutorial = "<lời giải>";
+  if(p.checker !== "token") j.checker = {name:"checker.cpp", code:"<testlib checker>"};
+  j.validator = {name:"validator.cpp", code:"<testlib validator>"};
+  if(p.useGen && r.gen) j.generators = [{name:"gen.cpp", code:"<testlib generator>"}];
+  const tests = [];
+  for(let i=0;i<p.samples;i++) tests.push({input:`<sample ${i+1}>`, sample:true, output:`<đáp án sample ${i+1}>`});
+  for(let i=0;i<r.manual;i++) tests.push({input:`<test thủ công ${p.samples+i+1}>`});
+  j.tests = tests;
+  if(p.scoring !== "uniform"){
+    j.subtask_policy = p.scoring;
+    j.subtasks = p.subtasks.map((s,k)=>{ const o={points:+s.points, tests:r.subtasks[k].tests}; if(s.dep && k>0) o.depends_on=Array.from({length:k},(_,i)=>i+1); return o; });
+  }
+  if(p.useGen && r.gen){
+    j.test_plan = p.scoring === "uniform"
+      ? p.tiers.filter(t=>+t.count>0).map(t=>({generator:"gen", args:`<tham số: ${t.args}>`, count:+t.count}))
+      : p.subtasks.map((s,k)=>({generator:"gen", args:`<tham số cho subtask ${k+1}: ${s.limit}>`, count:+s.gen, subtask:k+1})).filter(e=>e.count>0);
+  }
+  j.total_tests = r.total;
+  return JSON.stringify(j, null, 2);
+}
+function slugify(s){
+  return s.normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/đ/g,"d").replace(/Đ/g,"d").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"") || "bai";
+}
+function problemBlock(p, n){
+  const r = plan(p), L = [];
+  L.push(`## Bài ${n}: ${p.title || "(chưa đặt tên)"}`);
+  if(p.source === "port" && p.original.trim()){
+    L.push(`- Nguồn: chuyển thể từ đề có sẵn dưới đây. Giữ nguyên ý nghĩa, ràng buộc và điểm số; viết lại cho rõ ràng.`);
+    L.push("```\n" + p.original.trim() + "\n```");
+  } else {
+    L.push(`- Sáng tác mới. Ý tưởng / yêu cầu: ${p.idea.trim() || "tự chọn ý tưởng phù hợp chủ đề và độ khó"}`);
+  }
+  if(p.topics.length) L.push(`- Chủ đề / kỹ thuật: ${p.topics.join(", ")}`);
+  L.push(`- Độ khó: ${p.level}`);
+  if(p.story) L.push(`- Đề có bối cảnh/câu chuyện ngắn gọn, gần gũi với học sinh.`);
+  L.push(`- Giới hạn: ${p.tl} ms, ${p.ml} MB. Lời giải chuẩn phải chạy nhanh hơn nhiều so với giới hạn ở test lớn nhất.`);
+  L.push("- Checker: " + ({token:"đáp án duy nhất → KHÔNG khai báo \"checker\" (tool dùng checker so token).",
+    float:`đáp án số thực → viết "checker" testlib chấp nhận sai số tuyệt đối hoặc tương đối ${p.eps} (doubleCompare).`,
+    multi:"có nhiều đáp án đúng → viết \"checker\" testlib kiểm tra tính hợp lệ của output thí sinh và so độ tối ưu với đáp án chuẩn."}[p.checker]));
+  if(isAuto(p)){
+    autoBlock(p, L);
+    return L.join("\n");
+  }
+  if(p.scoring === "uniform"){
+    L.push(`- Chấm điểm: ${p.points} điểm, KHÔNG có subtask (tool tự chia đều cho các test không phải sample).`);
+  } else {
+    L.push(`- Chấm điểm: ${p.points} điểm, ${p.subtasks.length} subtask, ` + (p.scoring==="complete_group" ? "chỉ được điểm subtask khi đúng TẤT CẢ test của subtask đó (\"subtask_policy\": \"complete_group\")." : "mỗi test đúng được phần điểm riêng (\"subtask_policy\": \"each_test\")."));
+    p.subtasks.forEach((s,k)=>{
+      const t = r.subtasks[k];
+      L.push(`  • Subtask ${k+1} (${s.points} điểm): ${s.limit || "ràng buộc tự chọn"}. Test thủ công: ${t.tests.length ? "chỉ số "+t.tests.join(", ") : "không có"}; test sinh: ${t.gen}.${s.dep && k>0 ? " Phụ thuộc các subtask trước." : ""}`);
+    });
+    L.push(`  Ghi ràng buộc từng subtask trong phần "input" của đề. Validator đọc validator.group() để kiểm tra ràng buộc riêng của subtask.`);
+  }
+  L.push(`- Bộ test: đúng ${r.total} test = ${p.samples} sample + ${r.manual} test thủ công (trường hợp biên) + ${r.gen} test sinh bằng generator trên Polygon.`);
+  if(p.scoring === "uniform" && p.useGen && r.gen){
+    L.push(`  Phân bố test sinh: ` + p.tiers.filter(t=>+t.count>0).map(t=>`${t.count} test ${t.name.toLowerCase()} (${t.args})`).join("; ") + ".");
+  }
+  if(!r.gen) L.push(`  Không dùng generator: bỏ "generators" và "test_plan", viết toàn bộ test trong "tests".`);
+  L.push(`- Khung JSON bắt buộc (thay mọi <...> bằng nội dung thật, giữ nguyên các con số):`);
+  L.push("```json\n" + skeleton(p, n) + "\n```");
+  return L.join("\n");
+}
+
+function autoBlock(p, L){
+  const N = +(p.autoTests||20), T = +p.points;
+  if(p.scoring === "uniform"){
+    L.push(`- Chấm điểm: tổng ${T} điểm, KHÔNG dùng subtask kể cả khi đề gốc có (bỏ "subtasks"; tool tự chia đều điểm cho các test không phải sample).`);
+  } else {
+    L.push(`- Chấm điểm THEO ĐỀ GỐC: tổng đúng ${T} điểm ("total_points": ${T}). Đọc phần Subtask / giới hạn trong đề gốc:`);
+    L.push(`  • Mỗi subtask trong đề gốc thành một phần tử của "subtasks", đúng thứ tự. Điểm = tỉ lệ của subtask × ${T} (đề ghi % thì nhân %, đề ghi điểm thì quy đổi theo tỉ lệ trên tổng điểm gốc), làm tròn 2 chữ số thập phân; chỉnh subtask cuối để tổng đúng bằng ${T}. Ví dụ đề ghi 30% / 30% / 40% với tổng ${T} → ${(T*0.3).toFixed(2)} / ${(T*0.3).toFixed(2)} / ${(T - 2*Math.round(T*30)/100).toFixed(2)}.`);
+    L.push(`  • "subtask_policy": "${p.scoring}" — ` + (p.scoring === "complete_group" ? "chỉ được điểm subtask khi đúng tất cả test của subtask đó." : "mỗi test đúng được phần điểm riêng.") + ` Thêm "depends_on" khi ràng buộc subtask sau bao trùm subtask trước (ví dụ subtask "không giới hạn thêm" phụ thuộc các subtask trước).`);
+    L.push(`  • Nếu đề gốc không có subtask: bỏ "subtasks" và "subtask_policy" (chia đều).`);
+    L.push(`  • Ghi lại ràng buộc từng subtask trong phần "input" của đề. Validator đọc validator.group() (Polygon truyền --group <số subtask>) để kiểm tra ràng buộc riêng của từng subtask.`);
+  }
+  L.push(`- Bộ test: TỔNG ĐÚNG ${N} test ("total_tests": ${N}), gồm:`);
+  L.push(`  • Sample: đúng các ví dụ trong đề gốc (giữ nguyên input/output), đặt đầu "tests" với "sample": true.`);
+  if(p.scoring === "uniform"){
+    L.push(`  • Còn lại chia thành vài test thủ công biên trong "tests" và test sinh trong "test_plan" theo cỡ nhỏ / vừa / lớn / xấu nhất.`);
+  } else {
+    L.push(`  • Số test còn lại (${N} trừ số sample) chia cho các subtask gần theo tỉ lệ điểm, mỗi subtask ít nhất 3 test. Mỗi subtask có 1–2 test thủ công (trường hợp biên của subtask đó, ghi chỉ số vào "subtasks[k].tests") và phần còn lại là test sinh: một mục "test_plan" có "subtask": k+1 và "args" đúng giới hạn của subtask (ví dụ subtask 1 dùng n tối đa của subtask 1).`);
+    L.push(`  • Đánh số: sample trước, rồi test thủ công của subtask 1, subtask 2, ...; test sinh do tool tự đánh số tiếp theo nên KHÔNG ghi chỉ số test sinh vào "subtasks".`);
+  }
+  if(!p.useGen) L.push(`  • Không dùng generator: viết toàn bộ ${N} test trong "tests", bỏ "generators" và "test_plan".`);
+  L.push(`- Tự kiểm tra trước khi gửi: tổng điểm subtask = ${T}; số phần tử "tests" + tổng "count" trong "test_plan" = ${N}; mỗi test không phải sample thuộc đúng một subtask.`);
+  L.push(`- Khung JSON (thay <...>, các con số tự tính theo quy tắc trên):`);
+  const j = {name:"tutor-" + slugify(p.title || "bai"), total_points:T, time_limit_ms:+p.tl, memory_limit_mb:+p.ml, tags:["<tag tiếng Anh>"],
+    statement:{language:"english", title:p.title||"<tiêu đề theo đề gốc>", legend:"<đề bài>", input:"<dữ liệu vào + ràng buộc từng subtask>", output:"<kết quả>"},
+    solution:{name:"main.cpp", code:"<C++17>"}};
+  if(p.notesSample) j.statement.notes = "<giải thích sample>";
+  if(p.tutorial) j.statement.tutorial = "<lời giải>";
+  if(p.checker !== "token") j.checker = {name:"checker.cpp", code:"<testlib checker>"};
+  j.validator = {name:"validator.cpp", code:"<testlib validator, kiểm tra theo validator.group()>"};
+  if(p.useGen) j.generators = [{name:"gen.cpp", code:"<testlib generator>"}];
+  j.tests = [{input:"<sample 1 của đề gốc>", sample:true, output:"<đáp án sample 1>"}, {input:"<test thủ công subtask 1>"}, {input:"<test thủ công subtask 2>"}, "..."];
+  if(p.scoring !== "uniform"){
+    j.subtask_policy = p.scoring;
+    j.subtasks = [{points:"<điểm subtask 1>", tests:["<chỉ số test thủ công của subtask 1>"]}, {points:"<điểm subtask 2>", tests:["..."], depends_on:[1]}, "..."];
+  }
+  if(p.useGen) j.test_plan = p.scoring === "uniform"
+    ? [{generator:"gen", args:"<tham số cỡ nhỏ>", count:"<số test>"}, {generator:"gen", args:"<tham số cỡ lớn>", count:"<số test>"}]
+    : [{generator:"gen", args:"<tham số theo giới hạn subtask 1>", count:"<số test sinh>", subtask:1}, {generator:"gen", args:"<tham số subtask 2>", count:"<số test sinh>", subtask:2}, "..."];
+  j.total_tests = N;
+  L.push("```json\n" + JSON.stringify(j, null, 2) + "\n```");
+}
+const RULES = `## Quy tắc bắt buộc cho mọi bài
+1. "name" là slug chữ thường nối bằng dấu gạch ngang, không trùng giữa các bài. Đề viết tiếng Việt, công thức dùng LaTeX $...$. Giữ "language": "english" (chỉ là nhãn trên Polygon).
+2. "solution": lời giải C++17 đúng, đọc stdin, ghi stdout, dùng kiểu dữ liệu đủ lớn.
+3. "validator" (testlib) BẮT BUỘC: kiểm tra chính xác mọi ràng buộc, dấu cách, xuống dòng và readEof().
+4. Sample có "output" đúng (tự tính tay). Test thủ công là các trường hợp biên: giá trị nhỏ nhất/lớn nhất, âm, toàn bằng nhau, đã sắp xếp, trường hợp dễ sai. Không trùng input; mỗi input kết thúc bằng xuống dòng.
+5. Generator (nếu có): C++ testlib, registerGen(argc, argv, 1). Tool tự nối số thứ tự test vào CUỐI dòng lệnh, nên generator phải chấp nhận thêm tham số cuối (chỉ dùng làm seed) mà không đổi ý nghĩa các tham số trước. Trong "test_plan" điền "args" cụ thể (ví dụ "200000 1000000000"); tên generator là tên file bỏ đuôi. Không liệt kê chỉ số test sinh trong "subtasks[].tests" — tool tự gán theo trường "subtask".
+6. Không đổi "total_points" và "total_tests". Với bài có khung đã điền số cụ thể, giữ nguyên số sample, số test thủ công, chỉ số test trong "subtasks" và "count" trong "test_plan". Với bài ghi "theo đề gốc", tự tính các số đó nhưng phải khớp tổng.
+7. Trước khi gửi, tự kiểm tra: JSON hợp lệ (escape \\n và \\" trong code), sample đúng, lời giải khớp brute trên test nhỏ, validator chấp nhận mọi test.`;
+const STRESS = `8. Ngoài JSON, gửi thêm cho mỗi bài: brute.py (đọc stdin, giải trâu chắc chắn đúng với dữ liệu nhỏ) và gen_local.py (nhận seed và size qua argv, in một input nhỏ hợp lệ ra stdout) để chạy stress bằng qa.py.`;
+function buildPrompt(scope){
+  const list = scope === "all" ? state.problems.map((p,i)=>[p,i+1]) : [[P(), state.cur+1]];
+  const H = [];
+  H.push(`Bạn là người ra đề lập trình thi đấu giàu kinh nghiệm. Hãy soạn ${list.length} bài theo cấu hình dưới đây. Mỗi bài xuất ra MỘT file JSON (UTF-8) để upload lên Polygon bằng Polygon Tutor v4. Gửi file tải xuống (hoặc mỗi bài một khối \`\`\`json riêng), không giải thích dài dòng.`);
+  H.push("");
+  H.push(`## Bối cảnh chung`);
+  H.push(`- Đối tượng: học sinh ${state.audience}.`);
+  if(state.knowledge.trim()) H.push(`- Kiến thức đã học: ${state.knowledge.trim()}. Lời giải chuẩn không dùng kiến thức vượt quá phạm vi này (trừ khi bài ghi rõ).`);
+  if(state.notes.trim()) H.push(`- Ghi chú: ${state.notes.trim()}`);
+  if(list.length > 1) H.push(`- Các bài khác nhau về ý tưởng, sắp theo thứ tự độ khó tăng dần như danh sách.`);
+  H.push("");
+  list.forEach(([p,n])=>{ H.push(problemBlock(p,n)); H.push(""); });
+  H.push(RULES);
+  if(list.some(([p])=>p.stress)) H.push(STRESS);
+  return H.join("\n");
+}
+
+/* ---------- rendering ---------- */
+const seg = (key, opts, val, labels) => `<div class="seg">${opts.map((o,i)=>`<button data-set="${key}" data-val="${esc(o)}" class="${String(val)===String(o)?"on":""}">${esc(labels?labels[i]:o)}</button>`).join("")}</div>`;
+const stepper = (key, val, step, min, max) => `<div class="stepper"><button data-step="${key}" data-d="${-step}" data-min="${min}" data-max="${max}">−</button><input type="number" data-num="${key}" value="${val}" min="${min}" max="${max}" step="${step}"><button data-step="${key}" data-d="${step}" data-min="${min}" data-max="${max}">+</button></div>`;
+const sw = (key, on, title, sub, locked) => `<div class="switch ${on?"on":""} ${locked?"locked":""}" ${locked?"":`data-toggle="${key}"`}><span class="tg"></span><span>${title}${sub?`<small>${sub}</small>`:""}</span></div>`;
+
+function renderSide(){
+  document.querySelector('[data-gseg="audience"]').innerHTML = AUDIENCE.map(a=>`<button data-gset="audience" data-val="${a}" class="${state.audience===a?"on":""}">${a}</button>`).join("");
+  document.querySelector('[data-g="knowledge"]').value = state.knowledge;
+  document.querySelector('[data-g="notes"]').value = state.notes;
+  renderList();
+}
+function renderList(){
+  document.getElementById("plist").innerHTML = state.problems.map((p,i)=>{
+    const r = plan(p);
+    return `<div class="pitem ${i===state.cur?"active":""}" data-pick="${i}"><span class="pnum">${i+1}</span><span class="pmeta"><div class="pname">${esc(p.title||"(chưa đặt tên)")}</div><div class="psub">${esc(p.level)} · ${r.total} test · ${p.points}đ</div></span><span class="dot ${r.errors.length?"bad":"ok"}" title="${r.errors.length?"Còn lỗi cấu hình":"Cấu hình hợp lệ"}"></span></div>`;
+  }).join("");
+}
+function renderEditor(){
+  const p = P(), r = plan(p);
+  const scoringCard = isAuto(p) ? `
+      <div class="msg ok" style="margin-bottom:10px">🤖 AI sẽ đọc đề gốc để tự tách subtask, quy đổi điểm theo tỉ lệ (VD 30% / 30% / 40%), lấy sample của đề và chia số test cho từng subtask. Bạn chỉ chọn tổng điểm, kiểu chấm và tổng số test.</div>
+      <div class="row">
+        <div class="field"><span class="label">Tổng số test mong muốn (gồm sample)</span>${stepper("autoTests",p.autoTests||20,1,3,1000)}</div>
+      </div>`
+    : p.scoring === "uniform" ? `
+      <div class="row">
+        <div class="field"><span class="label">Số test thủ công (biên)</span>${stepper("manual",p.manual,1,0,200)}</div>
+      </div>
+      ${p.useGen ? `<div class="label" style="margin-bottom:6px">Test sinh theo cỡ dữ liệu</div>
+      <div class="sublist">${p.tiers.map((t,i)=>`
+        <div class="sub">
+          <span class="badge" style="background:${COLORS[i%8]}22;color:${COLORS[i%8]}">${i+1}</span>
+          <div style="width:120px"><span class="mini">Nhóm</span><input type="text" data-tier="${i}.name" value="${esc(t.name)}"></div>
+          <div class="wide"><span class="mini">Mô tả tham số cho generator</span><input type="text" data-tier="${i}.args" value="${esc(t.args)}"></div>
+          <div><span class="mini">Số test</span>${stepper("tier."+i,t.count,1,0,500)}</div>
+          <button class="btn ghost small" data-deltier="${i}" title="Xoá nhóm">✕</button>
+        </div>`).join("")}
+      </div>
+      <div style="margin-top:8px"><button class="btn small" id="addTier">＋ Thêm nhóm test</button></div>` : ""}`
+    : `
+      <div class="sublist">${p.subtasks.map((s,i)=>`
+        <div class="sub">
+          <span class="badge" style="background:${COLORS[i%8]}22;color:${COLORS[i%8]}">${i+1}</span>
+          <div><span class="mini">Điểm</span>${stepper("sub."+i+".points",s.points,5,0,100000)}</div>
+          <div class="wide"><span class="mini">Ràng buộc riêng</span><input type="text" data-sub="${i}.limit" value="${esc(s.limit)}" placeholder="VD: n ≤ 1000"></div>
+          <div><span class="mini">Thủ công</span>${stepper("sub."+i+".manual",s.manual,1,0,200)}</div>
+          <div><span class="mini">Sinh</span>${p.useGen?stepper("sub."+i+".gen",s.gen,1,0,500):'<span class="hint">tắt</span>'}</div>
+          <div style="display:flex;align-items:center;gap:4px;align-self:center">
+            ${i>0?`<span class="chip ${s.dep?"on":""}" data-subdep="${i}" title="Chỉ chấm subtask này khi đã qua các subtask trước">phụ thuộc</span>`:""}
+            <button class="btn ghost small" data-delsub="${i}" title="Xoá subtask">✕</button>
+          </div>
+        </div>`).join("")}
+      </div>
+      <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn small" id="addSub">＋ Thêm subtask</button>
+        <button class="btn small" id="evenSub">⚖ Chia đều điểm</button>
+      </div>`;
+  const parts = isAuto(p) ? []
+    : p.scoring==="uniform"
+    ? [{n:"Sample",v:r.samples,c:"#cbd5e1"},{n:"Thủ công",v:r.manual,c:"#94a3b8"},...(p.useGen?p.tiers.map((t,i)=>({n:t.name,v:+t.count,c:COLORS[i%8]})):[])]
+    : [{n:"Sample",v:r.samples,c:"#cbd5e1"},...p.subtasks.map((s,i)=>({n:"Subtask "+(i+1),v:s.manual+(p.useGen?s.gen:0),c:COLORS[i%8]}))];
+  const tot = Math.max(1, parts.reduce((a,x)=>a+x.v,0));
+
+  document.getElementById("editor").innerHTML = `
+  <div class="fade">
+    <div class="card">
+      <h2><span class="ico">✎</span>Bài ${state.cur+1}<span class="right">${seg("source",["new","port"],p.source,["Sáng tác mới","Chuyển đề có sẵn"])}</span></h2>
+      <div class="row">
+        <div class="field grow"><span class="label">Tên bài</span><input type="text" data-k="title" value="${esc(p.title)}" placeholder="VD: Tổng đoạn con"></div>
+      </div>
+      ${p.source==="port"
+        ? `<div class="field"><span class="label">Dán đề gốc</span><textarea data-k="original" rows="7" placeholder="Dán nguyên văn đề có sẵn: đề bài, input, output, ràng buộc, điểm từng subtask...">${esc(p.original)}</textarea><span class="hint">AI sẽ giữ nguyên ý nghĩa và ràng buộc, chỉ chuẩn hoá thành JSON.</span></div>`
+        : `<div class="field"><span class="label">Ý tưởng / yêu cầu riêng</span><textarea data-k="idea" rows="3" placeholder="VD: cho dãy n số, trả lời q truy vấn tổng đoạn; có bẫy tràn số">${esc(p.idea)}</textarea></div>`}
+    </div>
+
+    <div class="card">
+      <h2><span class="ico">#</span>Chủ đề & độ khó</h2>
+      <div class="row"><div class="chips">${TOPICS.map(t=>`<span class="chip ${p.topics.includes(t)?"on":""}" data-topic="${esc(t)}">${esc(t)}</span>`).join("")}</div></div>
+      <div class="row"><div class="field"><span class="label">Độ khó</span>${seg("level",LEVELS,p.level)}</div></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="ico">⏱</span>Giới hạn & checker</h2>
+      <div class="row">
+        <div class="field"><span class="label">Thời gian (ms)</span>${stepper("tl",p.tl,250,250,15000)}</div>
+        <div class="field"><span class="label">Bộ nhớ (MB)</span>${seg("ml",[64,128,256,512,1024],p.ml)}</div>
+      </div>
+      <div class="row">
+        <div class="field"><span class="label">Kiểu đáp án</span>${seg("checker",["token","float","multi"],p.checker,["Đáp án duy nhất","Số thực (sai số)","Nhiều đáp án đúng"])}</div>
+        ${p.checker==="float"?`<div class="field"><span class="label">Sai số</span>${seg("eps",["1e-4","1e-6","1e-9"],p.eps)}</div>`:""}
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="ico">★</span>Chấm điểm & bộ test<span class="right">${sw("useGen",p.useGen,"Sinh test bằng generator")}</span></h2>
+      ${p.source==="port" ? `<div class="row"><div class="field"><span class="label">Cách chia subtask & test</span>${seg("split",["auto","manual"],p.split||"auto",["🤖 Theo đề gốc (tự động)","Tự cấu hình"])}</div></div>` : ""}
+      <div class="row">
+        <div class="field"><span class="label">Kiểu chấm</span>${isAuto(p)
+          ? seg("scoring",["each_test","complete_group","uniform"],p.scoring,["Theo đề · từng test","Theo đề · đúng cả nhóm","Bỏ subtask, chia đều"])
+          : seg("scoring",["uniform","each_test","complete_group"],p.scoring,["Chia đều, không subtask","Subtask · từng test","Subtask · đúng cả nhóm"])}</div>
+      </div>
+      <div class="row">
+        <div class="field"><span class="label">Tổng điểm</span>${stepper("points",p.points,1,1,100000)}</div>
+        ${isAuto(p) ? "" : `<div class="field"><span class="label">Số sample</span>${stepper("samples",p.samples,1,1,10)}</div>`}
+      </div>
+      ${scoringCard}
+      <div class="bar">${parts.filter(x=>x.v>0).map(x=>`<span style="width:${x.v/tot*100}%;background:${x.c}" title="${esc(x.n)}: ${x.v}"></span>`).join("")}</div>
+      <div class="legend">${parts.filter(x=>x.v>0).map(x=>`<span><i style="background:${x.c}"></i>${esc(x.n)}: ${x.v}</span>`).join("")}</div>
+    </div>
+
+    <div class="card">
+      <h2><span class="ico">✓</span>Kiểm thử & nội dung đề</h2>
+      <div class="grid2">
+        ${sw("",true,"Validator testlib","Luôn bắt buộc",true)}
+        ${sw("stress",p.stress,"Kèm brute.py + gen_local.py","Để stress bằng qa.py trên máy")}
+        ${sw("tutorial",p.tutorial,"Viết lời giải (tutorial)")}
+        ${sw("notesSample",p.notesSample,"Giải thích sample (notes)")}
+        ${sw("story",p.story,"Đề có bối cảnh / câu chuyện")}
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="ico">∑</span>Tổng kết</h2>
+      <div class="kpis" style="margin-bottom:10px">
+        <div class="kpi"><b>${r.total}</b><span>tổng số test${r.auto?" (AI tự chia)":""}</span></div>
+        <div class="kpi"><b>${r.samples}</b><span>sample</span></div>
+        <div class="kpi"><b>${r.manual}</b><span>thủ công</span></div>
+        <div class="kpi"><b>${r.gen}</b><span>sinh tự động</span></div>
+        <div class="kpi"><b>${p.points}</b><span>điểm</span></div>
+      </div>
+      <div class="status">${r.errors.length ? r.errors.map(e=>`<div class="msg bad">⚠ ${esc(e)}</div>`).join("") : `<div class="msg ok">✓ Cấu hình hợp lệ. Copy prompt ở khung bên phải.</div>`}</div>
+    </div>
+  </div>`;
+}
+function refreshPreview(){
+  const text = buildPrompt(state.scope);
+  document.getElementById("out").textContent = text;
+  document.getElementById("count").textContent = text.length.toLocaleString("vi-VN") + " ký tự";
+  document.querySelectorAll("#scope button").forEach(b=>b.classList.toggle("on", b.dataset.scope===state.scope));
+}
+function renderAll(){ renderSide(); renderEditor(); refreshPreview(); save(); }
+function soft(){ renderList(); refreshPreview(); save(); }
+function hard(){ renderList(); renderEditor(); refreshPreview(); save(); }
+function toast(m){ const t=document.getElementById("toast"); t.textContent=m; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),1800); }
+
+/* ---------- events ---------- */
+function setPath(key, val){
+  const p = P(), parts = key.split(".");
+  if(parts[0]==="tier") p.tiers[+parts[1]].count = val;
+  else if(parts[0]==="sub") p.subtasks[+parts[1]][parts[2]] = val;
+  else p[key] = val;
+}
+function getPath(key){
+  const p = P(), parts = key.split(".");
+  if(parts[0]==="tier") return p.tiers[+parts[1]].count;
+  if(parts[0]==="sub") return p.subtasks[+parts[1]][parts[2]];
+  return p[key];
+}
+document.addEventListener("click", e=>{
+  const t = e.target.closest("[data-set],[data-gset],[data-step],[data-toggle],[data-topic],[data-pick],[data-subdep],[data-delsub],[data-deltier],[data-scope],#addSub,#evenSub,#addTier");
+  if(!t) return;
+  const p = P();
+  if(t.dataset.set){ const v=t.dataset.val; p[t.dataset.set] = /^\d+$/.test(v) && t.dataset.set!=="eps" ? +v : v; hard(); }
+  else if(t.dataset.gset){ state[t.dataset.gset]=t.dataset.val; renderSide(); refreshPreview(); save(); }
+  else if(t.dataset.step){
+    const k=t.dataset.step, d=+t.dataset.d, min=+t.dataset.min, max=+t.dataset.max;
+    const v=Math.min(max, Math.max(min, Math.round(((+getPath(k)||0)+d)*100)/100)); setPath(k,v); hard();
+  }
+  else if(t.dataset.toggle){ p[t.dataset.toggle]=!p[t.dataset.toggle]; hard(); }
+  else if(t.dataset.topic){ const x=t.dataset.topic; p.topics = p.topics.includes(x) ? p.topics.filter(y=>y!==x) : [...p.topics,x]; hard(); }
+  else if(t.dataset.pick){ state.cur=+t.dataset.pick; hard(); document.querySelector("main").scrollTop=0; }
+  else if(t.dataset.subdep){ const s=p.subtasks[+t.dataset.subdep]; s.dep=!s.dep; hard(); }
+  else if(t.dataset.delsub){ p.subtasks.splice(+t.dataset.delsub,1); hard(); }
+  else if(t.dataset.deltier){ p.tiers.splice(+t.dataset.deltier,1); hard(); }
+  else if(t.dataset.scope){ state.scope=t.dataset.scope; refreshPreview(); save(); }
+  else if(t.id==="addSub"){ p.subtasks.push({points:0,limit:"",manual:1,gen:4,dep:true}); hard(); }
+  else if(t.id==="addTier"){ p.tiers.push({name:"Nhóm "+(p.tiers.length+1),args:"",count:3}); hard(); }
+  else if(t.id==="evenSub"){
+    const n=p.subtasks.length; if(!n) return;
+    const cents=Math.round(p.points*100), base=Math.floor(cents/n), rem=cents-base*n;
+    p.subtasks.forEach((s,i)=>s.points=(base+(i<rem?1:0))/100); hard();
+  }
+});
+document.addEventListener("input", e=>{
+  const t=e.target, p=P();
+  if(t.dataset.k){ p[t.dataset.k]=t.value; soft(); }
+  else if(t.dataset.g){ state[t.dataset.g]=t.value; refreshPreview(); save(); }
+  else if(t.dataset.sub){ const [i,f]=t.dataset.sub.split("."); p.subtasks[+i][f]=t.value; soft(); }
+  else if(t.dataset.tier){ const [i,f]=t.dataset.tier.split("."); p.tiers[+i][f]=t.value; soft(); }
+});
+document.addEventListener("change", e=>{
+  const t=e.target;
+  if(t.dataset.num){ const min=+t.min, max=+t.max; let v=+t.value; if(isNaN(v)) v=min; setPath(t.dataset.num, Math.min(max,Math.max(min,v))); hard(); }
+});
+document.getElementById("btnAdd").onclick=()=>{ state.problems.push(newProblem(state.problems.length+1)); state.cur=state.problems.length-1; hard(); toast("Đã thêm bài mới"); };
+document.getElementById("btnDup").onclick=()=>{ const c=JSON.parse(JSON.stringify(P())); c.id=++uid; c.title+=" (bản sao)"; state.problems.splice(state.cur+1,0,c); state.cur++; hard(); toast("Đã nhân bản"); };
+document.getElementById("btnDel").onclick=()=>{
+  if(state.problems.length===1){ toast("Cần giữ ít nhất một bài"); return; }
+  if(!confirm(`Xoá "${P().title}"?`)) return;
+  state.problems.splice(state.cur,1); state.cur=Math.max(0,state.cur-1); hard();
+};
+document.getElementById("btnCopy").onclick=async()=>{
+  const text=buildPrompt(state.scope);
+  try{ await navigator.clipboard.writeText(text); }
+  catch(e){ const a=document.createElement("textarea"); a.value=text; document.body.appendChild(a); a.select(); document.execCommand("copy"); a.remove(); }
+  toast("Đã copy prompt · dán vào ChatGPT hoặc Claude");
+};
+function download(name, text, type){ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([text],{type})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); }
+document.getElementById("btnDownload").onclick=()=>download(state.scope==="all"?"prompt-tat-ca.txt":`prompt-${slugify(P().title)}.txt`, buildPrompt(state.scope), "text/plain;charset=utf-8");
+document.getElementById("btnExport").onclick=()=>download("prompt-studio-config.json", JSON.stringify(state,null,2), "application/json");
+document.getElementById("btnImport").onclick=()=>document.getElementById("fileImport").click();
+document.getElementById("fileImport").onchange=async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  try{ const s=JSON.parse(await f.text()); if(!Array.isArray(s.problems)||!s.problems.length) throw 0; state=Object.assign({audience:"HSG tỉnh",knowledge:"",notes:"",scope:"one"},s); state.cur=0; renderAll(); toast("Đã mở cấu hình"); }
+  catch(_){ toast("File cấu hình không hợp lệ"); }
+  e.target.value="";
+};
+renderAll();
+
+/* ================= Ngân hàng & Upload (cần server) ================= */
+const TOKEN = "__SERVER_TOKEN__";
+const ONLINE = !TOKEN.startsWith("__SERVER") && location.protocol.startsWith("http");
+const B = {rows:[], sel:new Set(), logFrom:0, seq:0, timer:null, gen:null, brute:null, save:false, accSave:true};
+const $ = id => document.getElementById(id);
+async function api(path, body){
+  if(!ONLINE) throw new Error("Hãy mở tool bằng Polygon-Tutor.cmd để dùng chức năng này.");
+  const r = await fetch(path, body===undefined ? {headers:{"X-Token":TOKEN}} : {method:"POST", headers:{"X-Token":TOKEN,"Content-Type":"application/json"}, body:JSON.stringify(body)});
+  const j = await r.json().catch(()=>({error:"Phản hồi không hợp lệ"}));
+  if(!r.ok) throw new Error(j.error || ("HTTP "+r.status));
+  return j;
+}
+async function guard(fn){ try{ await fn(); }catch(e){ toast("⚠ "+e.message); } }
+function setView(v){
+  document.querySelector(".app").dataset.view = v;
+  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on", b.dataset.view===v));
+  if(v==="bank") loadBank(); if(v==="account") loadAccount();
+}
+$("tabs").onclick = e => { const b=e.target.closest("button[data-view]"); if(b) setView(b.dataset.view); };
+
+async function loadBank(){
+  $("offlineBank").hidden = ONLINE; if(!ONLINE) return;
+  await guard(async()=>{
+    const j = await api("/api/bank?q="+encodeURIComponent($("bankSearch").value));
+    B.rows = j.rows; const slugs = new Set(B.rows.map(r=>r.slug));
+    B.sel.forEach(s=>{ if(!slugs.has(s)) B.sel.delete(s); });
+    renderBank();
+  });
+}
+function renderBank(){
+  const tb = $("bankRows");
+  if(!B.rows.length){ tb.innerHTML = `<tr><td colspan="7" class="empty">Ngân hàng trống. Bấm <b>＋ Nhập file JSON</b> hoặc <b>📋 Dán JSON từ AI</b>.</td></tr>`; }
+  else tb.innerHTML = B.rows.map(r=>`<tr class="${B.sel.has(r.slug)?"sel":""}" data-row="${esc(r.slug)}">
+    <td><input type="checkbox" data-check="${esc(r.slug)}" ${B.sel.has(r.slug)?"checked":""}></td>
+    <td><b>${esc(r.title||"")}</b><br><span class="slug">${esc(r.slug)}</span></td>
+    <td>${(r.tags||"").split(",").filter(x=>x.trim()).map(t=>`<span class="tag">${esc(t.trim())}</span>`).join("")}</td>
+    <td><input type="text" data-cls="${esc(r.slug)}" data-f="difficulty" value="${esc(r.difficulty||"")}" placeholder="—"></td>
+    <td><input type="text" data-cls="${esc(r.slug)}" data-f="lesson" value="${esc(r.lesson||"")}" placeholder="—"></td>
+    <td>${r.pid ? `<div class="pidcell"><span class="pid">${r.pid}</span><button class="btn ghost small" data-copy="${r.pid}" title="Copy ID">📋</button></div>` : "—"}
+      ${r.link ? `<div class="pidcell"><a href="#" class="linkshort" data-openlink="${esc(r.link)}" title="${esc(r.link)}">${esc(r.link.replace("https://polygon.codeforces.com/",""))}</a><button class="btn ghost small" data-copy="${esc(r.link)}" title="Copy link Polygon">📋</button><button class="btn ghost small" data-editlink="${esc(r.slug)}" title="Sửa link">✎</button></div>`
+        : r.pid ? `<div class="pidcell"><button class="btn small" data-getlink="${esc(r.slug)}">🔗 Lấy link</button><button class="btn ghost small" data-editlink="${esc(r.slug)}" title="Dán link thủ công">✎</button></div>` : ""}</td>
+    <td><button class="btn ghost small" data-view-json="${esc(r.slug)}" title="Xem JSON">{ }</button></td></tr>`).join("");
+  $("checkAll").checked = B.rows.length>0 && B.rows.every(r=>B.sel.has(r.slug));
+  $("selInfo").textContent = `${B.rows.length} bài · đã chọn ${B.sel.size}`;
+  const pill = $("bankCount"); pill.hidden = !B.rows.length; pill.textContent = B.rows.length;
+}
+let searchT; $("bankSearch").oninput = ()=>{ clearTimeout(searchT); searchT=setTimeout(loadBank, 200); };
+$("bankRows").addEventListener("click", e=>{
+  const c = e.target.closest("[data-check]");
+  if(c){ c.checked ? B.sel.add(c.dataset.check) : B.sel.delete(c.dataset.check); renderBank(); return; }
+  const cp = e.target.closest("[data-copy]");
+  if(cp){ copyText(cp.dataset.copy).then(()=>toast("Đã copy: "+cp.dataset.copy)); return; }
+  const ol = e.target.closest("[data-openlink]");
+  if(ol){ e.preventDefault(); guard(()=>api("/api/open",{url:ol.dataset.openlink})); return; }
+  const gl = e.target.closest("[data-getlink]");
+  if(gl){ guard(async()=>{ const j=await api("/api/links",{slugs:[gl.dataset.getlink], force:true}); if(j.job) startPolling(); }); return; }
+  const el = e.target.closest("[data-editlink]");
+  if(el){ const r=B.rows.find(x=>x.slug===el.dataset.editlink); const v=prompt("Dán link Polygon của bài (để trống để xoá):\nVD: https://polygon.codeforces.com/p8QBTdc/CoanMeoDiLac/dhsphn26-mai-che", r.link||""); if(v===null) return; guard(async()=>{ await api("/api/setlink",{slug:r.slug, link:v}); toast("Đã lưu link"); loadBank(); }); return; }
+  const v = e.target.closest("[data-view-json]");
+  if(v){ guard(async()=>{ const j=await api("/api/manifest?slug="+encodeURIComponent(v.dataset.viewJson)); $("pasteText").value=j.text; $("pasteMsg").innerHTML=""; $("dlgPaste").showModal(); }); return; }
+  const row = e.target.closest("tr[data-row]");
+  if(row && !e.target.closest("input,button,a")){ const s=row.dataset.row; B.sel.has(s)?B.sel.delete(s):B.sel.add(s); renderBank(); }
+});
+$("bankRows").addEventListener("change", e=>{
+  const t = e.target.closest("[data-cls]"); if(!t) return;
+  const r = B.rows.find(x=>x.slug===t.dataset.cls); r[t.dataset.f]=t.value;
+  guard(async()=>{ await api("/api/classify",{slug:r.slug, difficulty:r.difficulty||"", lesson:r.lesson||""}); toast("Đã lưu phân loại"); });
+});
+$("checkAll").onchange = e => { B.rows.forEach(r=> e.target.checked ? B.sel.add(r.slug) : B.sel.delete(r.slug)); renderBank(); };
+$("btnPickJson").onclick = ()=>$("fileJson").click();
+$("fileJson").onchange = e => guard(async()=>{
+  const files = await Promise.all([...e.target.files].map(async f=>({name:f.name, text:await f.text()})));
+  e.target.value = "";
+  const j = await api("/api/import",{files});
+  j.imported.forEach(s=>B.sel.add(s));
+  if(j.errors.length) logLocal("Nhập JSON:\n" + j.errors.map(x=>"❌ "+x).join("\n"));
+  toast(`Đã nhập ${j.imported.length} bài` + (j.errors.length?`, lỗi ${j.errors.length}`:""));
+  loadBank();
+});
+$("btnPasteJson").onclick = ()=>{ $("pasteText").value=""; $("pasteMsg").innerHTML=""; $("dlgPaste").showModal(); };
+$("btnPasteCancel").onclick = ()=>$("dlgPaste").close();
+function pasteMsg(ok, text){ $("pasteMsg").innerHTML = `<div class="msg ${ok?"ok":"bad"}">${esc(text)}</div>`; }
+function cleanPaste(){ let t=$("pasteText").value.trim(); const m=t.match(/```(?:json)?\s*([\s\S]*?)```/); if(m) t=m[1].trim(); return t; }
+$("btnPasteCheck").onclick = async()=>{ try{ const j=await api("/api/validate",{text:cleanPaste()}); pasteMsg(true, `✓ ${j.name} · ${j.title} · ${j.tests} test (${j.samples} sample) · ${j.points} điểm · ${j.tl} ms · ${j.ml} MB` + (j.groups.length?` · nhóm ${j.groups.join(", ")}`:"")); }catch(e){ pasteMsg(false, "⚠ "+e.message); } };
+$("btnPasteAdd").onclick = async()=>{
+  try{ const t=cleanPaste(); let name="bai.json"; try{ name=(JSON.parse(t).name||"bai")+".json"; }catch(_){}
+    const j=await api("/api/import",{files:[{name, text:t}]});
+    if(j.errors.length) return pasteMsg(false, "⚠ "+j.errors[0]);
+    j.imported.forEach(s=>B.sel.add(s)); $("dlgPaste").close(); toast("Đã đưa vào ngân hàng"); loadBank();
+  }catch(e){ pasteMsg(false, "⚠ "+e.message); }
+};
+const selected = ()=>[...B.sel];
+document.addEventListener("click", e=>{
+  const b = e.target.closest("[data-up]"); if(!b) return;
+  const mode = b.dataset.up, slugs = selected();
+  guard(async()=>{
+    if(mode!=="grant" && !slugs.length) throw new Error("Chọn bài trong bảng trước.");
+    const body = {mode, slugs};
+    if(mode==="update"){ if(slugs.length!==1) throw new Error("Cập nhật theo ID: chọn đúng một bài."); body.pid=+$("updPid").value; if(!body.pid) throw new Error("Nhập Polygon ID."); }
+    const text = {new:`Tạo ${slugs.length} bài mới trên Polygon, commit và build?`, update:`Ghi đè bài Polygon ID ${body.pid} bằng "${slugs[0]}"?`, scores:`Cập nhật điểm cho ${slugs.length} bài đã có trên Polygon?`, grant:"Cấp quyền READ cho user codeforces trên mọi bài bạn sở hữu?"}[mode];
+    if(!confirm(text)) return;
+    await api("/api/upload", body); startPolling();
+  });
+});
+function pickFile(inputId, labelId, key){
+  $(inputId).onchange = async e=>{ const f=e.target.files[0]; if(!f) return; B[key]={name:f.name, text:await f.text()}; $(labelId).textContent=f.name; e.target.value=""; };
+}
+pickFile("genFile","genName","gen"); pickFile("bruteFile","bruteName","brute");
+$("qaSave").onclick = ()=>{ B.save=!B.save; $("qaSave").classList.toggle("on", B.save); };
+$("btnQa").onclick = ()=>guard(async()=>{
+  const s = selected(); if(s.length!==1) throw new Error("Chọn đúng một bài để sinh test / stress.");
+  if(!B.gen) throw new Error("Chọn file generator.");
+  await api("/api/qa",{slug:s[0], generator:B.gen, brute:B.brute, rounds:+$("qaRounds").value, size:+$("qaSize").value, save:B.save});
+  startPolling();
+});
+$("btnCsv").onclick = ()=>guard(async()=>{
+  const s = selected(); if(!s.length) throw new Error("Chọn bài cần đưa vào contest.");
+  const j = await api("/api/contest",{slugs:s, url:$("contestUrl").value});
+  download("contest-problems.csv", j.csv, "text/csv;charset=utf-8"); toast("Đã xuất CSV");
+});
+$("btnExportJson").onclick = ()=>guard(async()=>{
+  const s = selected(); if(!s.length) throw new Error("Chọn bài cần xuất.");
+  for(const slug of s){ const j=await api("/api/manifest?slug="+encodeURIComponent(slug)); download(slug+".json", j.text, "application/json"); }
+});
+$("btnDelBank").onclick = ()=>guard(async()=>{
+  const s = selected(); if(!s.length) throw new Error("Chọn bài cần xoá.");
+  if(!confirm(`Xoá ${s.length} bài khỏi ngân hàng trên máy? (Không ảnh hưởng Polygon)`)) return;
+  for(const slug of s){ await api("/api/delete",{slug}); B.sel.delete(slug); }
+  loadBank();
+});
+$("btnWatch").onclick = ()=>guard(async()=>{ await api("/api/watch",{pid:+$("watchPid").value, pkg:+$("watchPkg").value}); startPolling(); });
+
+/* ---------- link Polygon & đưa lên contest ---------- */
+async function copyText(t){
+  try{ await navigator.clipboard.writeText(t); }
+  catch(_){ const a=document.createElement("textarea"); a.value=t; document.body.appendChild(a); a.select(); document.execCommand("copy"); a.remove(); }
+}
+function showLinks(slugs){
+  const rows = slugs.map(s=>B.rows.find(r=>r.slug===s)).filter(Boolean);
+  const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  $("linkList").innerHTML = rows.map((r,i)=>`<div class="linkrow"><span class="letter">${letters[i]||i+1}</span>
+    <div><b>${esc(r.title||r.slug)}</b> <small>${r.pid?("ID "+r.pid):"chưa upload"}</small><br>
+    ${r.link?`<input type="text" readonly value="${esc(r.link)}" onclick="this.select()">`:`<small style="color:var(--warn)">Chưa có link${r.pid?" — bấm ✎ trong bảng để dán tay":" — hãy upload bài trước"}</small>`}</div>
+    ${r.link?`<button class="btn small" data-copy2="${esc(r.link)}">📋 Copy</button>`:"<span></span>"}</div>`).join("");
+  B.dialogLinks = rows.filter(r=>r.link).map(r=>r.link);
+  $("dlgLinks").showModal();
+}
+$("linkList").addEventListener("click", e=>{ const b=e.target.closest("[data-copy2]"); if(b){ copyText(b.dataset.copy2).then(()=>{ b.textContent="✓ Đã copy"; setTimeout(()=>b.textContent="📋 Copy",1500); }); } });
+$("btnLinksClose").onclick = ()=>$("dlgLinks").close();
+$("btnLinksCopyAll").onclick = ()=>copyText(B.dialogLinks.join("\n")).then(()=>toast(`Đã copy ${B.dialogLinks.length} link`));
+$("btnLinksOpen").onclick = ()=>guard(async()=>{
+  const url = $("contestUrl").value.trim();
+  if(!/^https:\/\/codeforces\.com\/(gym|contest|group\/[A-Za-z0-9]+\/contest)\/\d+\/?$/.test(url)) throw new Error("Nhập URL contest dạng https://codeforces.com/gym/123456 ở khung Đưa vào contest.");
+  localStorage.setItem("polygon-tutor-contest-url", url);
+  await api("/api/open",{url});
+});
+async function withLinks(slugs, then){
+  const j = await api("/api/links",{slugs});
+  if(j.job){ B.after = async()=>{ await loadBank(); then(); }; startPolling(); }
+  else then();
+}
+$("btnContest").onclick = ()=>guard(async()=>{
+  const s = selected(); if(!s.length) throw new Error("Chọn các bài cần đưa lên contest.");
+  const url = $("contestUrl").value.trim(); if(url) localStorage.setItem("polygon-tutor-contest-url", url);
+  await withLinks(s, ()=>showLinks(s));
+});
+$("btnCopyLinks").onclick = ()=>guard(async()=>{
+  const s = selected(); if(!s.length) throw new Error("Chọn bài cần copy link.");
+  await withLinks(s, ()=>{
+    const links = s.map(x=>B.rows.find(r=>r.slug===x)).filter(r=>r&&r.link).map(r=>r.link);
+    copyText(links.join("\n")).then(()=>toast(`Đã copy ${links.length}/${s.length} link`));
+  });
+});
+$("contestUrl").value = localStorage.getItem("polygon-tutor-contest-url") || "";
+function logLocal(text){ const l=$("log"); if(l.textContent==="Chưa có tác vụ nào.") l.textContent=""; l.textContent += text + "\n"; l.scrollTop=l.scrollHeight; }
+$("btnCopyLog").onclick = ()=>{ navigator.clipboard.writeText($("log").textContent).then(()=>toast("Đã copy nhật ký")); };
+$("btnClearLog").onclick = ()=>{ $("log").textContent=""; };
+function startPolling(){ clearTimeout(B.timer); B.timer=setTimeout(poll, 300); }
+async function poll(){
+  try{
+    const j = await api("/api/job?from="+(j0()));
+    if(j.seq!==B.seq){ B.seq=j.seq; B.logFrom=0; $("log").textContent=""; return startPolling(); }
+    $("jobTitle").textContent = j.title || "Nhật ký";
+    $("spin").classList.toggle("off", !j.running);
+    if(j.lines.length){ logLocal(j.lines.join("\n")); B.logFrom += j.lines.length; }
+    if(j.running) B.timer=setTimeout(poll, 800);
+    else if(B.after){ const f=B.after; B.after=null; f(); }
+    else { loadBank(); }
+  }catch(e){ B.timer=setTimeout(poll, 2000); }
+}
+function j0(){ return B.logFrom; }
+
+async function loadAccount(){
+  $("offlineAcc").hidden = ONLINE; if(!ONLINE) return;
+  await guard(async()=>{
+    const j = await api("/api/state");
+    $("accStatus").innerHTML = j.account
+      ? `<span class="chipstat ok">● Đã có key${j.env?" (biến môi trường)":j.session?" (phiên này)":" (đã lưu)"}</span>`
+      : `<span class="chipstat bad">● Chưa có key</span>`;
+  });
+}
+$("accSave").onclick = ()=>{ B.accSave=!B.accSave; $("accSave").classList.toggle("on", B.accSave); };
+$("btnAccSave").onclick = ()=>guard(async()=>{
+  await api("/api/account",{key:$("accKey").value, secret:$("accSecret").value, save:B.accSave});
+  $("accKey").value=""; $("accSecret").value=""; toast("Đã lưu key"); loadAccount();
+});
+$("btnAccForget").onclick = ()=>guard(async()=>{ if(!confirm("Xoá key Polygon đã lưu trên máy?")) return; await api("/api/account/forget",{}); toast("Đã quên key"); loadAccount(); });
+$("btnOpenPolygon").onclick = ()=>guard(()=>api("/api/open-polygon",{}));
+if(ONLINE){
+  // Heartbeat in a worker (not throttled when the window is minimized) so the
+  // local server knows the window is still open; tell it when the window closes.
+  const src = `setInterval(()=>fetch("${location.origin}/api/ping",{method:"POST",headers:{"X-Token":"${TOKEN}"}}).catch(()=>{}),5000);`;
+  const beat = () => fetch("/api/ping",{method:"POST",headers:{"X-Token":TOKEN}}).catch(()=>{});
+  beat();
+  try{ new Worker(URL.createObjectURL(new Blob([src],{type:"text/javascript"}))); }catch(_){ setInterval(beat, 5000); }
+  addEventListener("pagehide", ()=>navigator.sendBeacon("/api/bye?t="+encodeURIComponent(TOKEN)));
+  api("/api/state").then(j=>{ if(j.dropped && j.dropped.length){ j.dropped.forEach(s=>B.sel.add(s)); setView("bank"); toast(`Đã nhập ${j.dropped.length} file kéo thả`); } else loadBank(); }).catch(()=>{});
+  api("/api/job?from=0").then(j=>{ if(j.running || j.total) startPolling(); }).catch(()=>{});
+}
+</script>
+</body>
+</html>

@@ -1,26 +1,48 @@
-Hãy tạo [số bài, chủ đề, độ khó, kiến thức học sinh] theo định dạng file JSON để upload bằng Polygon Tutor v3. Mỗi bài một file UTF-8, slug lowercase có dấu gạch ngang, không trùng với bài cũ. Gửi file tải xuống, không chỉ dán code vào chat.
+Bạn là người ra đề lập trình thi đấu giàu kinh nghiệm. Hãy soạn [SỐ BÀI] bài về [CHỦ ĐỀ], độ khó [ĐỘ KHÓ], cho học sinh đã biết [KIẾN THỨC]. Mỗi bài xuất ra MỘT file JSON (UTF-8) để upload bằng Polygon Tutor v4. Gửi file tải xuống (hoặc mỗi bài một khối ```json riêng), không chỉ dán code rời rạc.
 
-Schema tối thiểu (ví dụ một bài):
+Mẫu một bài (có subtask chấm theo cả nhóm và sinh test trên Polygon):
 {
-  "name": "tutor-cong-hai-so",
+  "name": "tutor-tong-doan-con",
   "total_points": 100,
   "time_limit_ms": 1000,
   "memory_limit_mb": 256,
+  "tags": ["prefix sums"],
   "statement": {
     "language": "english",
-    "title": "Cộng hai số",
-    "legend": "Cho hai số nguyên $a$ và $b$. Tính tổng.",
-    "input": "Một dòng chứa hai số nguyên $a,b$ ($-10^9 \\le a,b \\le 10^9$).",
-    "output": "In tổng $a+b$."
+    "title": "Tổng đoạn con",
+    "legend": "Cho dãy $a$ gồm $n$ số nguyên và $q$ truy vấn...",
+    "input": "Dòng đầu chứa $n, q$ ($1 \\le n, q \\le 2 \\cdot 10^5$)...",
+    "output": "Với mỗi truy vấn in ra một dòng...",
+    "notes": "Giải thích ví dụ...",
+    "tutorial": "Dùng mảng cộng dồn..."
   },
-  "tags": ["implementation"],
-  "solution": {"name": "main.cpp", "code": "#include <iostream>\nint main(){long long a,b;std::cin>>a>>b;std::cout<<a+b<<'\\n';}\n"},
+  "solution": {"name": "main.cpp", "code": "..."},
+  "validator": {"name": "validator.cpp", "code": "#include \"testlib.h\"\n..."},
+  "generators": [{"name": "gen.cpp", "code": "#include \"testlib.h\"\n..."}],
   "tests": [
-    {"input": "2 3\n", "sample": true, "output": "5\n"},
-    {"input": "-10 10\n"}
-  ]
+    {"input": "3 1\n1 2 3\n1 3\n", "sample": true, "output": "6\n"},
+    {"input": "1 1\n5\n1 1\n"},
+    {"input": "2 1\n-1000000000 -1000000000\n1 2\n"}
+  ],
+  "subtask_policy": "complete_group",
+  "subtasks": [
+    {"points": 40, "tests": [2]},
+    {"points": 60, "tests": [3], "depends_on": [1]}
+  ],
+  "test_plan": [
+    {"generator": "gen", "args": "1000 1000", "count": 6, "subtask": 1},
+    {"generator": "gen", "args": "200000 200000", "count": 10, "subtask": 2}
+  ],
+  "total_tests": 19
 }
 
-Quy tắc điểm: Nếu đề gốc ghi điểm, dùng đúng tổng điểm đó trong total_points (ví dụ 4, 6). Nếu không ghi, dùng 100. Nếu đề có subtask, thêm subtasks dạng [{"points": 60, "tests": [2,3,4]}, {"points": 40, "tests": [5,6]}], điều chỉnh điểm và chỉ số test theo đề thực tế. Sample không tính điểm. Mỗi test chấm điểm phải thuộc đúng một subtask; tổng điểm các subtask phải bằng total_points. Tool tự chia điểm và xử lý làm tròn. Với test_script, dùng một dòng gen ... > N cho mỗi test, đánh số liên tiếp sau manual tests.
-Mặc định checker so sánh các token chính xác, bỏ qua khác biệt khoảng trắng. Với bài có số thực hoặc nhiều lời giải hợp lệ phải cung cấp checker riêng dạng {"name":"checker.cpp","code":"..."} dùng testlib. Khuyến nghị validator cùng schema source dạng {"name":"validator.cpp","code":"..."}. Đảm bảo solution đúng; samples có đáp án kiểm tra trước; các test input hợp lệ, không lặp, có các trường hợp biên và đủ mạnh để kiểm tra thuật toán. Tool sẽ chạy main solution trên Polygon khi build. Ưu tiên manual tests cho bài đơn giản. Nếu cần nhiều test lớn, có thể dùng generators (mảng source với name/code/source_type tùy chọn) và test_script (script Polygon, các chỉ số test sinh không đè test thủ công), tất cả inline trong JSON. Không cần gọi API hoặc hỏi API key.
-
+QUY TẮC BẮT BUỘC
+1. "name" là slug chữ thường, nối bằng dấu gạch ngang, không trùng bài cũ. Đề viết tiếng Việt, công thức dùng LaTeX $...$. Giữ "language": "english" (chỉ là nhãn ngôn ngữ trên Polygon).
+2. "solution" là lời giải C++17 đúng và đủ nhanh cho giới hạn lớn nhất.
+3. "validator" (testlib) là BẮT BUỘC: kiểm tra chính xác mọi ràng buộc, khoảng trắng, xuống dòng, readEof. Nếu có subtask, đọc validator.group() (Polygon truyền --group <số subtask>) để kiểm tra thêm ràng buộc riêng của từng subtask.
+4. Checker: bỏ qua "checker" nếu đáp án duy nhất (tool dùng checker so token). Bài số thực hoặc nhiều đáp án đúng phải có "checker" testlib riêng.
+5. Test: ít nhất 1 sample có "output" đúng; các test thủ công là trường hợp biên (n nhỏ nhất, giá trị âm/lớn nhất, toàn bằng nhau, đã sắp xếp...). Không trùng input, mỗi input kết thúc bằng xuống dòng. Chỉ số test tính từ 1, sample đứng đầu.
+6. Điểm: total_points lấy theo đề gốc nếu có, không thì 100. Không có subtask thì tool tự chia đều. Có subtask: mỗi test không phải sample thuộc đúng một subtask, tổng điểm subtask bằng total_points. "subtask_policy": "complete_group" = chỉ được điểm khi đúng cả nhóm (chuẩn OI); "each_test" = mỗi test đúng được phần điểm riêng. "depends_on" liệt kê subtask nhỏ hơn mà subtask này phụ thuộc.
+7. Test lớn sinh trên Polygon: "generators" (testlib, registerGen(argc, argv, 1)) + "test_plan". Tên generator trong test_plan là tên file không có đuôi. Tool tự thêm số thứ tự test làm tham số CUỐI cùng; generator phải chấp nhận tham số này (dùng làm seed), không đổi ý nghĩa các tham số trước. Test sinh tự gán vào subtask ghi trong "subtask"; không ghi chỉ số test sinh vào "subtasks[].tests". "total_tests" = số sample + test thủ công + tổng count, phải khớp chính xác. Bài đơn giản có thể chỉ dùng test thủ công và bỏ generators/test_plan.
+8. Ngoài file JSON, gửi thêm hai file để stress bằng qa.py: brute.py (đọc stdin, giải trâu chắc chắn đúng với n nhỏ) và gen_local.py (nhận seed size qua argv, in một input nhỏ hợp lệ ra stdout).
+9. Trước khi gửi, tự kiểm tra: JSON hợp lệ (escape \n và \" trong code); sample output đúng bằng tay; solution khớp brute trên test nhỏ; validator chấp nhận mọi test; tổng điểm và total_tests khớp. Không cần gọi API hay hỏi API key.

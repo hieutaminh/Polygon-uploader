@@ -122,10 +122,9 @@ class Studio:
     def prompt(self):
         topic = ask.askstring("Soạn bài với ChatGPT", "Số bài, chủ đề, trình độ học sinh và kiến thức đã học")
         if topic:
-            schema = Path(__file__).with_name("example.json").read_text(encoding="utf-8")
+            rules = Path(__file__).with_name("PROMPT-AI.txt").read_text(encoding="utf-8")
             self.root.clipboard_clear()
-            self.root.clipboard_append("Soạn bộ bài lập trình theo yêu cầu sau: "+topic+
-                ". Mỗi bài là một file JSON riêng đúng dạng ví dụ dưới đây, slug riêng. Viết đề tiếng Việt, solution, checker, validator, test biên và sample đúng. Cung cấp thêm generator Python nhận seed size qua argv và brute Python đọc stdin để stress.\\n"+schema)
+            self.root.clipboard_append("Yêu cầu cụ thể: " + topic + "\n\n" + rules)
             self.events.put("Đã copy prompt kèm mẫu JSON. Dán vào ChatGPT, tải bài rồi chọn Nhập JSON.")
 
     def login(self):

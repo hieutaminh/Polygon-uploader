@@ -1,5 +1,28 @@
 # Polygon Tutor v4 - Quick Upload + Scoring
 
+## Bổ sung (bản sửa trên máy)
+
+**Một điểm khởi động duy nhất:** nháy đúp `Polygon-Tutor.cmd`. Tool chạy một server nhỏ chỉ trên máy (127.0.0.1) và mở giao diện trong cửa sổ Edge/Chrome. Không có cửa sổ cmd: tool chạy ẩn và tự tắt khoảng 20 giây sau khi đóng giao diện (không tắt khi đang upload/stress). Mở lại `Polygon-Tutor.cmd` khi tool còn chạy thì chỉ mở thêm cửa sổ. Nhật ký nền ở `%LOCALAPPDATA%\PolygonTutorpp.log`. Kéo thả file JSON lên `Polygon-Tutor.cmd` để nhập thẳng vào ngân hàng.
+
+Giao diện có ba tab:
+- **Soạn prompt:** cấu hình từng bài bằng nút bấm (chủ đề, độ khó, giới hạn, checker, kiểu chấm, subtask, số test, chuyển đề có sẵn) rồi copy prompt cho ChatGPT/Claude. Prompt kèm khung JSON đã điền sẵn chỉ số test, điểm và `total_tests`.
+- **Ngân hàng & Upload:** nhập file JSON hoặc dán JSON từ AI (có kiểm tra), phân loại độ khó/buổi học ngay trong bảng, upload bài mới (build + verify), cập nhật theo ID, chỉ cập nhật điểm, sinh test/stress bằng generator và brute trên máy, xuất CSV cho contest, cấp quyền codeforces, theo dõi package. Nhật ký chạy hiện ở cột phải.
+- **Tài khoản:** nhập API key/secret của Polygon, lưu mã hoá DPAPI hoặc chỉ dùng cho phiên hiện tại.
+
+`quick.py`, `studio.py` và `polygon_upload.py` vẫn chạy được riêng bằng dòng lệnh như cũ.
+
+**Chấm đúng cả nhóm:** thêm `"subtask_policy": "complete_group"` (hoặc `"policy"` riêng trong từng subtask). Tool bật test group trên Polygon: sample ở nhóm `0`, subtask k ở nhóm `k` với points policy `COMPLETE_GROUP`. `"depends_on": [1]` khai báo phụ thuộc nhóm. Mặc định vẫn là `each_test` như cũ.
+
+**Số test mong muốn:** thay vì viết tay `test_script`, khai báo
+```json
+"test_plan": [
+  {"generator": "gen", "args": "1000 1000", "count": 6, "subtask": 1},
+  {"generator": "gen", "args": "200000 200000", "count": "auto", "subtask": 2}
+],
+"total_tests": 19
+```
+Tool sinh mỗi dòng `gen <args> <số thứ tự> > <số thứ tự>` (số thứ tự nối vào cuối làm seed), tự gán test sinh vào subtask, và kiểm tra tổng số test bằng `total_tests`. Một mục được dùng `"count": "auto"` để lấp đủ tổng. Xem `examples/subtask-plan.json`.
+
 ## Chấm điểm tự động
 
 Khi cập nhật điểm bài không có subtask, tool kiểm tra đúng tên, chỉ số test và cờ sample nhưng giữ nguyên nội dung test trên Polygon; bài có subtask phải khớp cả input để không chia sai nhóm.
@@ -8,17 +31,17 @@ Khi cập nhật điểm bài không có subtask, tool kiểm tra đúng tên, c
 - Không có subtask: chia đều điểm cho các test không phải sample, làm tròn 2 chữ số và phân bổ phần dư để tổng luôn chính xác. Sample 0 điểm.
 - Nếu có subtask, thêm `"subtasks": [{"points": 60, "tests": [2,3,4]}, {"points": 40, "tests": [5,6]}]`. Chỉ số test bắt đầu từ 1, không chứa sample, các nhóm không trùng và phải bao phủ toàn bộ test chấm điểm. Tổng subtask phải bằng `total_points`.
 - Với generator dùng một dòng `gen ... > N` cho mỗi test, đánh số liên tiếp sau các test thủ công.
-- Để sửa điểm các bài đã upload mà không thay nội dung: kéo các file JSON tương ứng lên `Cap-nhat-diem.cmd`. Tool xác minh tên và dữ liệu test, cập nhật điểm, kiểm tra lại và commit. Nếu chưa có thông tin tài khoản lưu trên máy, terminal sẽ hỏi key và secret. Không tạo bài mới.
+- Để sửa điểm các bài đã upload mà không thay nội dung: kéo các file JSON tương ứng lên `Polygon-Tutor.cmd` rồi chọn 2. Tool xác minh tên và dữ liệu test, cập nhật điểm, kiểm tra lại và commit. Nếu chưa có thông tin tài khoản lưu trên máy, terminal sẽ hỏi key và secret. Không tạo bài mới.
 
-**Dùng hằng ngày:** nhấp đúp `Mo-Polygon-Tutor.cmd` và chọn một hoặc nhiều file JSON. Hoặc kéo file JSON thẳng lên file CMD. Cửa sổ sẽ hỏi key/secret nếu chưa từng lưu. Các lần sau tự đọc thông tin đã lưu trên Windows.
+**Dùng hằng ngày:** nhấp đúp `Polygon-Tutor.cmd`, chọn 2 rồi chọn một hoặc nhiều file JSON. Hoặc kéo file JSON thẳng lên file CMD. Cửa sổ sẽ hỏi key/secret nếu chưa từng lưu. Các lần sau tự đọc thông tin đã lưu trên Windows.
 
 Mỗi file được kiểm tra, tạo problem, upload nội dung/solution/checker/test/validator (nếu có), commit, gửi build có verify và tự theo dõi. Nếu chọn nhiều file, tất cả build được gửi trước khi theo dõi từng build. Bài trùng tên bị từ chối để tránh sửa nhầm bài cũ. Xem kết quả và ID trong nhật ký. Bài lỗi không chặn các bài tiếp theo. Có thể bấm Copy nhật ký để gửi lỗi cho AI.
 
 **Nhờ AI soạn bài:** bấm Prompt AI để copy schema tối thiểu, dán vào ChatGPT cùng yêu cầu. Tải JSON mà AI tạo rồi chọn ngay trong tool. Không cần OpenAI API key. Checker token mặc định sẽ được dùng nếu JSON không khai báo checker (chỉ phù hợp bài có output xác định chính xác). Main solution và test input vẫn phải có trong JSON, AI có thể tạo chúng. Nếu có generators/test_script, tool tự upload chúng. Với bài đặc biệt, yêu cầu AI cung cấp checker và validator phù hợp.
 
-**Tính năng nâng cao:** mở `Nang-cao.cmd` để dùng giao diện quản lý v2 có sẵn. Hướng dẫn bên dưới áp dụng cho chế độ nâng cao. Dữ liệu key/ngân hàng v2 trong LocalAppData được dùng lại.
+**Tính năng nâng cao:** mở `Polygon-Tutor.cmd`, chọn 3 để dùng giao diện quản lý v2 có sẵn. Hướng dẫn bên dưới áp dụng cho chế độ nâng cao. Dữ liệu key/ngân hàng v2 trong LocalAppData được dùng lại.
 
-Giải nén ZIP vào một thư mục riêng trên Windows. Cài Python 3.10+ có Tcl/Tk. Nhấp **Nang-cao.cmd** hoặc chạy `python studio.py`. G++ trong PATH chỉ cần cho stress C++ cục bộ.
+Giải nén ZIP vào một thư mục riêng trên Windows. Cài Python 3.10+ có Tcl/Tk. Nhấp **Polygon-Tutor.cmd** (chọn 3) hoặc chạy `python studio.py`. G++ trong PATH chỉ cần cho stress C++ cục bộ.
 
 ## Buổi học đầu tiên
 
